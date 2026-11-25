@@ -50,7 +50,7 @@ async function sendMetaCapiPurchaseEvent(order: {
         custom_data: {
           value: order.total,
           currency: "BDT",
-          content_name: "99 Life Hacks",
+          content_name: "AI সহজপাঠ",
           content_type: "product",
           num_items: order.quantity,
         },

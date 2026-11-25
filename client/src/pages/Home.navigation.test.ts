@@ -24,10 +24,10 @@ describe("homepage preview navigation", () => {
     expect(source).toContain('0{index + 1} / CURIO');
     expect(source).toContain('contactNumber: "+880 1603453483"');
     expect(source).toContain("Grow smarter, Live better.");
-    expect(source).toContain("bookPrice: 249");
+    expect(source).toContain("bookPrice: 299");
     expect(source).toContain("line-through");
     expect(source).toContain("৳299");
-    expect(source).toContain("৳249");
+    expect(source).toContain("৳299");
     expect(source).toContain("Transaction ID required.");
     expect(source).toContain("Add the bKash transaction ID.");
     expect(source).toContain("whatsAppNumber: \"8801603453483\"");

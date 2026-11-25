@@ -29,7 +29,7 @@ describe("PostgreSQL order history", () => {
       deliveryLocation: "dhaka",
       quantity: 1,
       paymentMethod: "cod",
-      bookPrice: 249,
+      bookPrice: 299,
       deliveryCharge: 60,
       total: 309,
       paymentStatus: "Payment on delivery",

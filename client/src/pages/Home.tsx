@@ -1,16 +1,15 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   CircleHelp,
   Copy,
-  CreditCard,
   Facebook,
   Instagram,
+  Mail,
   MapPin,
   Menu,
   Minus,
@@ -18,7 +17,6 @@ import {
   Phone,
   Plus,
   ShieldCheck,
-  Sparkles,
   Truck,
   X,
   Zap,
@@ -28,11 +26,11 @@ import { trpc } from "@/lib/trpc";
 import { formatBangladeshDate } from "@/lib/time";
 
 export const STORE_CONFIG = {
-  bookName: "99 Life Hacks",
+  bookName: "AI সহজপাঠ",
   bookKicker: "Practical skills for everyday life",
   bookDescription:
     "Practical skills for technology, study, fitness, finance, and the connections that make everyday life work better.",
-  bookPrice: 199,
+  bookPrice: 299,
   insideDhakaCharge: 60,
   outsideDhakaCharge: 100,
   bkashNumber: "01908579453",
@@ -49,29 +47,18 @@ export const STORE_CONFIG = {
   authors: [
     {
       name: "Shahnewaz Hossain",
-      role: "Founder",
+      role: "প্রতিষ্ঠাতা",
       initials: "SH",
       portraitSrc: "/images/snz.png",
-      bio: "An author and BUET CSE student, Shahnewaz is passionate about learning, technology, and personal growth. His goal is to inspire Gen Z to think smarter, develop meaningful skills, and build a better life.",
+      bio: "শাহনেওয়াজ হোসেন বুয়েটের CSE বিভাগের একজন শিক্ষার্থী এবং প্রযুক্তি, শেখা ও ব্যক্তিগত উন্নয়নে আগ্রহী। তরুণদের নতুন কিছু শিখতে, প্রয়োজনীয় দক্ষতা অর্জন করতে এবং নিজেদের জীবনকে আরও সুন্দরভাবে গড়ে তুলতে উৎসাহিত করাই তাঁর লক্ষ্য।",
     },
     {
       name: "Md Atikuzzaman",
-      role: "Co-founder",
+      role: "সহ-প্রতিষ্ঠাতা",
       initials: "AC",
       portraitSrc: "/images/navid.png",
-      bio: "Atikuzzaman is a BUET CSE student, co-author of a book, and an adviser on developing ideas. He is passionate about guiding young students, helping them turn their ideas into meaningful work, and encouraging them to build a better future.",
+      bio: "আতীকুজ্জামান বুয়েটের CSE বিভাগের একজন শিক্ষার্থী। তরুণরা যেন নিজেদের চিন্তাভাবনা কাজে লাগাতে পারে, নতুন দক্ষতা শিখতে পারে এবং নিজেদের স্বপ্নের পথে এগিয়ে যেতে পারে, সেই চেষ্টায় তিনি বিশ্বাসী।",
     },
-  ],
-  previewPages: [
-    { src: "/images/page-1.jpg", alt: "99 Life Hacks book cover" },
-    { src: "/images/page-2.jpg", alt: "99 Life Hacks preview page 2" },
-    { src: "/images/page-3.jpg", alt: "99 Life Hacks preview page 3" },
-    { src: "/images/page-4.jpg", alt: "99 Life Hacks preview page 4" },
-    { src: "/images/page-5.jpg", alt: "99 Life Hacks preview page 5" },
-    { src: "/images/page-6.jpg", alt: "99 Life Hacks preview page 6" },
-    { src: "/images/page-7.jpg", alt: "99 Life Hacks preview page 7" },
-    { src: "/images/page-8.jpg", alt: "99 Life Hacks preview page 8" },
-    { src: "/images/page-9.jpg", alt: "99 Life Hacks preview page 8" },
   ],
 };
 
@@ -114,82 +101,91 @@ const emptyForm: FormState = {
 };
 
 function money(value: number) {
-  return `৳${value.toLocaleString("en-BD")}`;
+  return `৳${value.toLocaleString("bn-BD")}`;
 }
 
 function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function Logo({ compact = false, showWordmark = false }: { compact?: boolean; showWordmark?: boolean }) {
+function Logo() {
   return (
-    <div className={`flex items-center gap-1.5 rounded-full border border-[#FFCF27]/70 bg-[linear-gradient(135deg,#FFCF27_0%,#F4B51F_100%)] p-1.5 shadow-[0_8px_20px_rgba(255,207,39,.22)] ${compact ? "origin-left scale-[.85]" : ""}`} aria-label="Curio">
-      <img src={STORE_CONFIG.logoSrc} alt="Curio symbol" className="h-9 w-8 object-contain drop-shadow-[0_3px_8px_rgba(7,17,31,.2)] sm:h-10 sm:w-9" />
-      {showWordmark && <span className="pr-2 font-display text-[28px] font-bold leading-none tracking-[-.08em] text-[#07111F]">URIO</span>}
-    </div>
+    <span className="flex items-center gap-2" aria-label="Curio">
+      <img src={STORE_CONFIG.logoSrc} alt="" className="h-9 w-8 object-contain sm:h-10 sm:w-9" />
+      <span className="font-display text-[26px] font-extrabold leading-none tracking-[-.04em] text-[#10322a]">Curio</span>
+    </span>
   );
 }
 
-function SectionIntro({
-  label,
-  title,
-  copy,
-  light = false,
-}: {
-  label: string;
-  title: string;
-  copy: string;
-  light?: boolean;
-}) {
+function SectionIntro({ label, title, কপি, center = false }: { label: string; title: string; কপি?: string; center?: boolean }) {
   return (
-    <div className={`grid gap-4 lg:grid-cols-[1fr] ${light ? "text-[#07111F]" : ""}`}>
-      <div className="max-w-2xl">
-        <p className={`eyebrow mb-3 ${light ? "!text-[#357D7C]" : ""}`}>{label}</p>
-        <h2 className="font-display text-3xl font-extrabold tracking-[-.045em] sm:text-5xl">{title}</h2>
-        <p className={`mt-4 max-w-xl text-[15px] leading-7 ${light ? "text-[#07111F]/65" : "text-[#A7B5C5]"}`}>{copy}</p>
-      </div>
+    <div className={`max-w-2xl ${center ? "mx-auto text-center" : ""}`}>
+      <span className="eyebrow">{label}</span>
+      <h2 className="mt-4 font-display text-[30px] font-extrabold leading-[1.25] text-[#10322a] sm:text-[42px]">{title}</h2>
+      {কপি && <p className={`mt-4 text-[17px] leading-8 text-[#3d544b] ${center ? "mx-auto" : ""} max-w-xl`}>{কপি}</p>}
     </div>
   );
 }
 
 function FieldLabel({ children, optional = false }: { children: React.ReactNode; optional?: boolean }) {
   return (
-    <label className="mb-2 block font-display text-[12px] font-bold tracking-[.02em] text-[#DCE5EE]">
-      {children} {optional && <span className="font-normal text-[#71869C]">(optional)</span>}
+    <label className="mb-2 block font-display text-[16px] font-bold text-[#10322a]">
+      {children} {optional && <span className="text-[14px] font-medium text-[#5a6e66]">(ঐচ্ছিক)</span>}
     </label>
   );
 }
 
+function ErrorText({ message }: { message?: string }) {
+  return message ? <p className="mt-2 text-[14px] font-medium text-[#b9382d]">{message}</p> : null;
+}
+
 function BookCover({ small = false }: { small?: boolean }) {
   return (
-    <div className={`relative overflow-hidden bg-[#081524] shadow-[22px_28px_52px_rgba(0,0,0,.3)] ${small ? "w-[54px] aspect-[1413/2000] rounded-[5px]" : "w-[min(72vw,355px)] aspect-[1413/2000] rounded-[7px] sm:w-[325px]"}`}>
-      <img src={STORE_CONFIG.coverSrc} alt="99 Life Hacks by Shahnewaz Hossain" className="absolute inset-0 h-full w-full object-cover" />
+    <div className={`relative overflow-hidden bg-white ${small ? "w-[64px] aspect-[1413/2000] rounded-md shadow-[0_8px_20px_rgba(16,50,42,.18)]" : "w-[min(68vw,320px)] aspect-[1413/2000] rounded-[10px] shadow-[0_30px_60px_-12px_rgba(16,50,42,.35),0_12px_24px_-8px_rgba(16,50,42,.2)] sm:w-[340px]"}`}>
+      <img src={STORE_CONFIG.coverSrc} alt={`${STORE_CONFIG.bookName} by Shahnewaz Hossain`} className="absolute inset-0 h-full w-full object-cover" />
+      {!small && <div className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/20 to-transparent" />}
     </div>
   );
 }
 
 function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (open: boolean) => void }) {
   const links = [
-    { label: "Order", id: "order" },
-    { label: "Preview", id: "preview" },
-    { label: "Track order", id: "tracking", href: "/track-order" },
-    { label: "About", id: "about" },
+    { label: "অর্ডার করুন", id: "order" },
+    { label: "অর্ডার ট্র্যাক", id: "tracking", href: "/track-order" },
+    { label: "আমাদের সম্পর্কে", id: "about" },
   ];
+  const go = (link: (typeof links)[number]) => {
+    if (link.href) window.location.assign(link.href);
+    else scrollToSection(link.id);
+    setMenuOpen(false);
+  };
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[.08] bg-[#07111F]/82 backdrop-blur-xl">
-      <div className="container relative flex h-[72px] items-center justify-between">
-        <button onClick={() => scrollToSection("top")} aria-label="Go to top">
+    <header className="sticky top-0 z-50 border-b border-[#d6e8df]/80 bg-white/90 backdrop-blur-xl">
+      <div className="container flex h-[70px] items-center justify-between gap-4">
+        <button onClick={() => scrollToSection("top")} aria-label="শুরুতে যান">
           <Logo />
         </button>
-        <button className="rounded-full border border-white/10 p-2 text-[#F4F0E8] transition hover:border-[#55E6E0]/60 hover:text-[#55E6E0]" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen}>
-          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <nav className="hidden items-center gap-1 md:flex">
+          {links.map((link) => (
+            <button key={link.id} onClick={() => go(link)} className="rounded-full px-4 py-2 font-display text-[16px] font-semibold text-[#2c463d] transition hover:bg-[#eaf6f0] hover:text-[#0f6b53]">
+              {link.label}
+            </button>
+          ))}
+        </nav>
+        <div className="flex items-center gap-2">
+          <button onClick={() => scrollToSection("order")} className="btn-primary hidden !px-5 !py-2.5 !text-[15px] sm:inline-flex">
+            অর্ডার · {money(STORE_CONFIG.bookPrice)}
+          </button>
+          <button className="rounded-full border border-[#d6e8df] p-2.5 text-[#10322a] transition hover:border-[#168568]/60 hover:text-[#168568] md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"} aria-expanded={menuOpen}>
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
       {menuOpen && (
-        <div className="border-t border-white/[.08] bg-[#0A1728] px-5 pb-5 pt-3">
+        <div className="border-t border-[#d6e8df] bg-white px-5 pb-4 pt-2 shadow-[0_16px_30px_rgba(16,50,42,.08)] md:hidden">
           {links.map((link) => (
-            <button key={link.id} onClick={() => { if (link.href) window.location.assign(link.href); else scrollToSection(link.id); setMenuOpen(false); }} className="flex w-full items-center gap-3 border-b border-white/[.07] py-4 text-left font-display text-sm font-bold text-[#F4F0E8]">
-              {link.label}<ArrowRight className="ml-auto h-4 w-4 text-[#55E6E0]" />
+            <button key={link.id} onClick={() => go(link)} className="flex w-full items-center gap-3 border-b border-[#eef5f1] py-4 text-left font-display text-[17px] font-semibold text-[#10322a] last:border-0">
+              {link.label}<ArrowRight className="ml-auto h-4 w-4 text-[#168568]" />
             </button>
           ))}
         </div>
@@ -211,52 +207,91 @@ function Hero() {
     scrollToSection("order");
   };
 
+  const facts = [
+    { icon: BookOpen, text: "১৪৯ পৃষ্ঠা" },
+    { icon: Truck, text: "সারা দেশে ডেলিভারি" },
+    { icon: ShieldCheck, text: "ক্যাশ অন ডেলিভারি" },
+  ];
+
   return (
-    <section id="top" className="relative isolate overflow-hidden border-b border-white/[.07] bg-[#07111F]">
-      <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(ellipse_at_top,rgba(255,207,39,.12),transparent_72%)]" />
-      <div className="absolute inset-x-0 top-5 z-10 flex justify-center px-5">
-        <div className="inline-flex items-center gap-3 rounded-full border border-[#FFCF27]/70 bg-[#FFCF27]/12 px-4 py-2 font-display text-[11px] font-extrabold tracking-[.12em] shadow-[0_8px_22px_rgba(255,207,39,.12)]">
-          <span className="text-[#A7B5C5] line-through decoration-[#FFCF27]/70 decoration-1">৳299</span>
-          <span className="h-3 w-px bg-[#FFCF27]/45" />
-          <span className="text-[#FFCF27]">৳199</span>
-        </div>
-      </div>
-      <div className="container relative flex min-h-[calc(100vh-72px)] flex-col items-center justify-center py-16 sm:py-20">
-        <div className="reveal mb-5 inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-[#081524]/85 px-4 py-1.5 text-xs backdrop-blur-md shadow-lg">
-          <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-            <span className="absolute h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-          <span className="font-display font-extrabold text-white">52</span>
-          <span className="text-[#A7B5C5]">sold recently</span>
-        </div>
-
-        <div className="reveal relative">
-          <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[#FFCF27]/18 blur-2xl" />
-          <BookCover />
-        </div>
-
-        <div className="reveal mt-8 flex flex-col items-center gap-3 w-full max-w-sm" style={{ animationDelay: "100ms" }}>
-          <div className="flex w-full items-center justify-center gap-3">
-            <button onClick={handleFillUpFormClick} className="group relative flex-1 inline-flex items-center justify-center gap-2 overflow-hidden rounded-full border border-[#FFCF27]/70 bg-[linear-gradient(135deg,#FFCF27_0%,#F4B51F_100%)] px-5 py-3.5 font-display text-[11px] font-extrabold uppercase tracking-[.12em] text-[#07111F] shadow-[0_12px_28px_rgba(255,207,39,.25)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_rgba(255,207,39,.35)] active:scale-[.97]">
-              <span aria-hidden="true" className="absolute -left-6 top-0 h-full w-8 -skew-x-12 bg-white/35 transition-transform duration-500 group-hover:translate-x-36" />
-              <span className="relative">Order</span>
-              <ArrowRight className="relative h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </button>
-            <button onClick={() => scrollToSection("preview")} className="flex-1 inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-3.5 font-display text-[11px] font-extrabold uppercase tracking-[.12em] text-[#F4F0E8] transition hover:border-[#55E6E0]/60 hover:bg-white/[.04] active:scale-[.97]">
-              Preview <Sparkles className="h-4 w-4 text-[#55E6E0]" />
-            </button>
+    <section id="top" className="hero-bg relative isolate overflow-hidden">
+      <div className="container grid items-center gap-12 py-12 sm:py-16 lg:min-h-[min(calc(100vh-70px),820px)] lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:py-20">
+        <div className="reveal order-2 text-center lg:order-1 lg:text-left">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#d6e8df] bg-white px-4 py-2 shadow-[0_6px_18px_rgba(16,50,42,.06)]">
+            <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+              <span className="absolute h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
+            <span className="text-[15px] text-[#3d544b]"><b className="font-extrabold text-[#10322a]">৫২</b> টি বই ইতিমধ্যে বিক্রি হয়েছে</span>
           </div>
 
-          <a
-            href="/track-order"
-            className="group w-full inline-flex items-center justify-center gap-2.5 rounded-full border border-[#55E6E0]/40 bg-[#55E6E0]/[.08] px-6 py-3.5 font-display text-[12px] font-extrabold uppercase tracking-[.14em] text-[#B8FFFA] shadow-[0_8px_20px_rgba(85,230,224,.12)] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-[#55E6E0]/80 hover:bg-[#55E6E0]/20 hover:shadow-[0_12px_28px_rgba(85,230,224,.22)] active:scale-[.97]"
-          >
-            <PackageCheck className="h-4 w-4 text-[#55E6E0] transition-transform group-hover:scale-110" />
-            <span>Track Order</span>
-            <ArrowRight className="h-4 w-4 text-[#55E6E0] transition-transform group-hover:translate-x-1" />
+          <h1 className="mt-6 font-display text-[48px] font-extrabold leading-[1.1] text-[#10322a] sm:text-[64px] lg:text-[76px]">
+            <span className="text-gradient">AI</span> সহজপাঠ
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-[18px] leading-8 text-[#3d544b] sm:text-[20px] lg:mx-0">
+            কৃত্রিম বুদ্ধিমত্তাকে সহজ বাংলায় বুঝুন, আর আপনার প্রতিদিনের জীবনকে সহজ করুন।
+          </p>
+
+          <ul className="mt-7 flex flex-wrap justify-center gap-2.5 lg:justify-start">
+            {facts.map(({ icon: Icon, text }) => (
+              <li key={text} className="chip"><Icon className="h-4 w-4 text-[#168568]" />{text}</li>
+            ))}
+          </ul>
+
+          <div className="mt-8 flex items-end justify-center gap-3 lg:justify-start">
+            <span className="font-display text-[44px] font-extrabold leading-none text-[#10322a]">{money(STORE_CONFIG.bookPrice)}</span>
+            <span className="pb-1.5 text-[15px] font-medium text-[#4f635b]">প্রথম সংস্করণ</span>
+          </div>
+
+          <div className="mx-auto mt-8 flex w-full max-w-md flex-col gap-3 sm:flex-row lg:mx-0">
+            <button onClick={handleFillUpFormClick} className="btn-primary group flex-1">
+              এখনই অর্ডার করুন
+              <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+            </button>
+          </div>
+          <a href="/track-order" className="mt-5 inline-flex items-center gap-2 text-[16px] font-semibold text-[#0f6b53] underline-offset-4 hover:underline">
+            <PackageCheck className="h-5 w-5" /> আপনার অর্ডার ট্রাক করুন
           </a>
         </div>
+
+        <div className="reveal order-1 flex justify-center lg:order-2" style={{ animationDelay: "80ms" }}>
+          <div className="relative">
+            <div className="absolute left-1/2 top-1/2 -z-10 h-[115%] w-[115%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(72,201,161,.35),transparent_65%)] blur-2xl" />
+            <div className="cover-float"><BookCover /></div>
+            <div className="absolute -bottom-4 -left-4 hidden rotate-[-4deg] rounded-2xl border border-[#d6e8df] bg-white px-4 py-3 shadow-[0_14px_30px_rgba(16,50,42,.14)] sm:block">
+              <p className="text-[13px] font-semibold text-[#4f635b]">ডেলিভারি</p>
+              <p className="font-display text-[17px] font-extrabold text-[#10322a]">৪–৭ দিনে</p>
+            </div>
+            <div className="absolute -right-4 top-8 hidden rotate-[5deg] rounded-2xl bg-[#168568] px-4 py-3 text-white shadow-[0_14px_30px_rgba(22,133,104,.35)] sm:block">
+              <p className="text-[13px] font-semibold text-white/85">হার্ডকভার</p>
+              <p className="font-display text-[17px] font-extrabold">১৪৯ পৃষ্ঠা</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TrustStrip() {
+  const items = [
+    { icon: Truck, title: "সারা বাংলাদেশে ডেলিভারি", text: "আনুমানিক ৪–৭ দিনের মধ্যে" },
+    { icon: ShieldCheck, title: "ক্যাশ অন ডেলিভারি", text: "বই হাতে পেয়ে টাকা দিন" },
+    { icon: "/images/bkash.png", title: "বিকাশে পেমেন্ট", text: "চাইলে আগেই পরিশোধ করুন" },
+    { icon: Zap, title: "দ্রুত নিশ্চিতকরণ", text: "অর্ডার ট্র্যাক করার সুবিধা" },
+  ] as const;
+  return (
+    <section className="border-y border-[#d6e8df] bg-[#f5fbf8]">
+      <div className="container grid grid-cols-2 gap-x-4 gap-y-6 py-8 lg:grid-cols-4">
+        {items.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#168568] shadow-[0_6px_16px_rgba(16,50,42,.08)]">{typeof Icon === "string" ? <img src={Icon} alt="bKash" className="h-6 w-6 object-contain" /> : <Icon className="h-6 w-6" />}</span>
+            <span>
+              <span className="block font-display text-[16px] font-bold leading-6 text-[#10322a]">{title}</span>
+              <span className="block text-[14px] leading-6 text-[#4f635b]">{text}</span>
+            </span>
+          </div>
+        ))}
       </div>
     </section>
   );
@@ -267,7 +302,7 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [copiedBkash, setCopiedBkash] = useState(false);
-  const createOrder = trpc.orders.create.useMutation();
+  const createঅর্ডার = trpc.orders.create.useMutation();
 
   useEffect(() => { onDraftChange(form); }, [form, onDraftChange]);
   const deliveryCharge = form.location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge;
@@ -280,19 +315,19 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
     if (STORE_CONFIG.bkashNumber) {
       navigator.clipboard.writeText(STORE_CONFIG.bkashNumber);
       setCopiedBkash(true);
-      toast.success("bKash number copied to clipboard!");
+      toast.success("বিকাশ নম্বর কপি হয়েছে।");
       setTimeout(() => setCopiedBkash(false), 2000);
     }
   };
 
   function validate() {
     const next: Record<string, string> = {};
-    if (!form.fullName.trim()) next.fullName = "Please add your full name.";
-    if (!/^(?:\+?8801|01|1)[3-9]\d{8}$/.test(form.phone.replace(/[\s-]/g, ""))) next.phone = "Enter a valid Bangladesh phone number.";
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "Enter a valid email address.";
-    if (!form.address.trim()) next.address = "Please add a delivery address.";
-    if (form.payment === "bkash" && !form.bkashNumber.trim()) next.bkashNumber = "Add the bKash number used for payment.";
-    if (form.payment === "bkash" && !form.transactionId.trim()) next.transactionId = "Add the bKash transaction ID.";
+    if (!form.fullName.trim()) next.fullName = "আপনার পুরো নাম লিখুন।";
+    if (!/^(?:\+?8801|01|1)[3-9]\d{8}$/.test(form.phone.replace(/[\s-]/g, ""))) next.phone = "সঠিক বাংলাদেশি মোবাইল নম্বর লিখুন।";
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "সঠিক ইমেইল ঠিকানা লিখুন।";
+    if (!form.address.trim()) next.address = "ডেলিভারির ঠিকানা লিখুন।";
+    if (form.payment === "bkash" && !form.bkashNumber.trim()) next.bkashNumber = "যে বিকাশ নম্বর থেকে টাকা পাঠিয়েছেন, সেটি লিখুন।";
+    if (form.payment === "bkash" && !form.transactionId.trim()) next.transactionId = "বিকাশের ট্রানজ্যাকশন আইডি লিখুন।";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -300,12 +335,12 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!validate()) {
-      toast.error("A few details need your attention.", { description: "Check the highlighted fields before placing your order." });
+      toast.error("কিছু তথ্য ঠিক করে দিন।", { description: "অর্ডার দেওয়ার আগে চিহ্নিত ঘরগুলো দেখে নিন।" });
       return;
     }
     setSubmitting(true);
     try {
-      const created = await createOrder.mutateAsync({
+      const created = await createঅর্ডার.mutateAsync({
         fullName: form.fullName.trim(),
         phone: form.phone.replace(/[\s-]/g, ""),
         email: form.email.trim() || undefined,
@@ -350,92 +385,114 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
       sessionStorage.setItem("curio-order-success", JSON.stringify({ orderId: created.orderId, fullName: created.fullName, phone: created.phone }));
       onOrder(order);
     } catch {
-      toast.error("Your order could not be placed.", { description: "Make sure the server is reachable and try again." });
+      toast.error("আপনার অর্ডারটি সম্পন্ন করা যায়নি।", { description: "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।" });
     } finally {
       setSubmitting(false);
     }
   }
 
+  const inputClass = "w-full bg-transparent px-4 py-3.5 text-[16px] text-[#10322a] placeholder:text-[#6d8078] focus:outline-none";
+  const optionClass = (active: boolean) => `flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition ${active ? "border-[#168568] bg-[#ecf8f2]" : "border-[#e0eee7] bg-white hover:border-[#b9dccb]"}`;
+
   return (
-    <form onSubmit={submit} className="glass-panel rounded-2xl p-5 sm:p-8">
-      <div className="mb-8 flex items-start justify-between gap-5"><div><p className="eyebrow mb-2">Your details</p><h3 className="font-display text-2xl font-extrabold tracking-[-.04em]">Get Your Copy.</h3></div><span className="rounded-full border border-[#55E6E0]/25 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.15em] text-[#55E6E0]">Secure form</span></div>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="sm:col-span-2"><FieldLabel>Full name</FieldLabel><div className="field-shell rounded-lg"><input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="Your name" className="w-full bg-transparent px-4 py-3 text-sm text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" aria-invalid={!!errors.fullName} /> </div>{errors.fullName && <p className="mt-1.5 text-xs text-[#F28773]">{errors.fullName}</p>}</div>
-        <div><FieldLabel>Contact number</FieldLabel><div className="field-shell flex items-center gap-2 rounded-lg px-4"><span className="text-xs text-[#71869C]">+880</span><input value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="1XXXXXXXXX" className="w-full bg-transparent py-3 text-sm text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" aria-invalid={!!errors.phone} /></div>{errors.phone && <p className="mt-1.5 text-xs text-[#F28773]">{errors.phone}</p>}</div>
-        <div><FieldLabel optional>Email address</FieldLabel><div className="field-shell rounded-lg"><input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" className="w-full bg-transparent px-4 py-3 text-sm text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" aria-invalid={!!errors.email} /></div>{errors.email && <p className="mt-1.5 text-xs text-[#F28773]">{errors.email}</p>}</div>
-        <div className="sm:col-span-2"><FieldLabel>Delivery address</FieldLabel><div className="field-shell rounded-lg"><textarea value={form.address} onChange={(e) => update("address", e.target.value)} placeholder="House, road, area, city" rows={3} className="w-full resize-none bg-transparent px-4 py-3 text-sm leading-6 text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" aria-invalid={!!errors.address} /></div>{errors.address && <p className="mt-1.5 text-xs text-[#F28773]">{errors.address}</p>}</div>
+    <form lang="bn" onSubmit={submit} className="order-bangla card p-5 sm:p-8">
+      <div className="mb-7 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[15px] font-semibold text-[#168568]">আপনার তথ্য</p>
+          <h3 className="mt-1 font-display text-[26px] font-extrabold text-[#10322a] sm:text-[30px]">বইটি অর্ডার করুন</h3>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecf8f2] px-3.5 py-1.5 text-[14px] font-semibold text-[#0f6b53]"><ShieldCheck className="h-4 w-4" /> নিরাপদ অর্ডার</span>
       </div>
 
-      <div className="mt-8 border-t border-white/[.08] pt-7"><div className="mb-3 flex items-center justify-between"><FieldLabel>Delivery location</FieldLabel><span className="text-[10px] uppercase tracking-[.13em] text-[#71869C]">Bangladesh</span></div><div className="grid gap-3 sm:grid-cols-2">{(["dhaka", "outside"] as DeliveryLocation[]).map((location) => <label key={location} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${form.location === location ? "border-[#55E6E0]/55 bg-[#55E6E0]/[.08]" : "border-white/[.1] bg-white/[.02] hover:border-white/20"}`}><input type="radio" name="location" checked={form.location === location} onChange={() => update("location", location)} className="accent-[#55E6E0]" /><span className="flex-1"><span className="block text-sm font-semibold text-[#F4F0E8]">{location === "dhaka" ? "Inside Dhaka" : "Outside Dhaka"}</span><span className="mt-1 block text-xs text-[#71869C]">{money(location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge)} delivery</span></span>{form.location === location && <Check className="h-4 w-4 text-[#55E6E0]" strokeWidth={3} />}</label>)}</div></div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="sm:col-span-2"><FieldLabel>আপনার নাম</FieldLabel><div className="field-shell rounded-xl"><input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="নাম লিখুন" className={inputClass} aria-invalid={!!errors.fullName} /></div><ErrorText message={errors.fullName} /></div>
+        <div><FieldLabel>মোবাইল নম্বর</FieldLabel><div className="field-shell flex items-center rounded-xl pl-4"><span className="border-r border-[#d6e8df] pr-3 text-[16px] font-semibold text-[#3d544b]">+880</span><input type="tel" inputMode="tel" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="1XXXXXXXXX" className={inputClass} aria-invalid={!!errors.phone} /></div><ErrorText message={errors.phone} /></div>
+        <div><FieldLabel optional>ইমেইল ঠিকানা</FieldLabel><div className="field-shell rounded-xl"><input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" className={inputClass} aria-invalid={!!errors.email} /></div><ErrorText message={errors.email} /></div>
+        <div className="sm:col-span-2"><FieldLabel>সম্পূর্ণ ঠিকানা</FieldLabel><div className="field-shell rounded-xl"><textarea value={form.address} onChange={(e) => update("address", e.target.value)} placeholder="বাসা/বাড়ি, রোড, এলাকা ও শহরের নাম" rows={3} className={`${inputClass} resize-none leading-7`} aria-invalid={!!errors.address} /></div><ErrorText message={errors.address} /></div>
+      </div>
 
-      <div className="mt-8 grid gap-7 border-t border-white/[.08] pt-7 sm:grid-cols-2"><div><FieldLabel>Quantity</FieldLabel><div className="inline-flex items-center rounded-lg border border-white/[.13] bg-[#07111F]/45"><button type="button" onClick={() => update("quantity", Math.max(1, form.quantity - 1))} className="flex h-11 w-11 items-center justify-center text-[#A7B5C5] transition hover:text-[#55E6E0]" aria-label="Decrease quantity"><Minus className="h-4 w-4" /></button><span className="w-8 text-center font-display text-sm font-extrabold text-[#F4F0E8]">{form.quantity}</span><button type="button" onClick={() => update("quantity", form.quantity + 1)} className="flex h-11 w-11 items-center justify-center text-[#A7B5C5] transition hover:text-[#55E6E0]" aria-label="Increase quantity"><Plus className="h-4 w-4" /></button></div></div><div><FieldLabel optional>Note</FieldLabel><input value={form.note} onChange={(e) => update("note", e.target.value)} placeholder="A delivery note?" className="field-shell w-full rounded-lg px-4 py-3 text-sm text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" /></div></div>
+      <div className="mt-8 border-t border-[#e6f1ec] pt-7">
+        <FieldLabel>ডেলিভারির এলাকা</FieldLabel>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(["dhaka", "outside"] as DeliveryLocation[]).map((location) => (
+            <label key={location} className={optionClass(form.location === location)}>
+              <input type="radio" name="location" checked={form.location === location} onChange={() => update("location", location)} className="mt-1.5 h-4 w-4 accent-[#168568]" />
+              <span className="flex-1">
+                <span className="block text-[17px] font-bold text-[#10322a]">{location === "dhaka" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে"}</span>
+                <span className="mt-0.5 block text-[15px] text-[#4f635b]">ডেলিভারি খরচ {money(location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge)}</span>
+              </span>
+              {form.location === location && <CheckCircle2 className="h-5 w-5 text-[#168568]" />}
+            </label>
+          ))}
+        </div>
+      </div>
 
-      <div className="mt-8 border-t border-white/[.08] pt-7">
-        <FieldLabel>Payment method</FieldLabel>
+      <div className="mt-8 grid gap-6 border-t border-[#e6f1ec] pt-7 sm:grid-cols-[auto_1fr]">
+        <div>
+          <FieldLabel>কপির সংখ্যা</FieldLabel>
+          <div className="inline-flex items-center rounded-xl border-2 border-[#e0eee7] bg-white">
+            <button type="button" onClick={() => update("quantity", Math.max(1, form.quantity - 1))} className="flex h-12 w-12 items-center justify-center text-[#3d544b] transition hover:text-[#168568]" aria-label="কপির সংখ্যা কমান"><Minus className="h-5 w-5" /></button>
+            <span className="w-10 text-center font-display text-[20px] font-extrabold text-[#10322a]">{form.quantity}</span>
+            <button type="button" onClick={() => update("quantity", form.quantity + 1)} className="flex h-12 w-12 items-center justify-center text-[#3d544b] transition hover:text-[#168568]" aria-label="কপির সংখ্যা বাড়ান"><Plus className="h-5 w-5" /></button>
+          </div>
+        </div>
+        <div><FieldLabel optional>বিশেষ নির্দেশনা</FieldLabel><div className="field-shell rounded-xl"><input value={form.note} onChange={(e) => update("note", e.target.value)} placeholder="ডেলিভারি সংক্রান্ত কিছু জানাতে চান?" className={inputClass} /></div></div>
+      </div>
+
+      <div className="mt-8 border-t border-[#e6f1ec] pt-7">
+        <FieldLabel>পেমেন্টের পদ্ধতি</FieldLabel>
         <div className="grid gap-3 sm:grid-cols-2">
           {(["cod", "bkash"] as PaymentMethod[]).map((method) => (
-            <label key={method} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${form.payment === method ? "border-[#55E6E0]/55 bg-[#55E6E0]/[.08]" : "border-white/[.1] bg-white/[.02] hover:border-white/20"}`}>
-              <input type="radio" name="payment" checked={form.payment === method} onChange={() => update("payment", method)} className="mt-1 accent-[#55E6E0]" />
+            <label key={method} className={optionClass(form.payment === method)}>
+              <input type="radio" name="payment" checked={form.payment === method} onChange={() => update("payment", method)} className="mt-1.5 h-4 w-4 accent-[#168568]" />
               <span className="flex-1">
-                <span className="flex items-center gap-2 text-sm font-semibold text-[#F4F0E8]">
-                  {method === "cod" ? <Truck className="h-4 w-4 text-[#55E6E0]" /> : <CreditCard className="h-4 w-4 text-[#55E6E0]" />}
-                  {method === "cod" ? "Cash on delivery" : "bKash"}
+                <span className="flex items-center gap-2 text-[17px] font-bold text-[#10322a]">
+                  {method === "cod" ? <Truck className="h-5 w-5 text-[#168568]" /> : <img src="/images/bkash.png" alt="bKash" className="h-5 w-5 object-contain" />}
+                  {method === "cod" ? "ক্যাশ অন ডেলিভারি" : "বিকাশ"}
                 </span>
-                <span className="mt-1 block text-xs leading-5 text-[#71869C]">
-                  {method === "cod" ? "Pay when your book arrives." : `Send Money to ${STORE_CONFIG.bkashNumber}. Copy the Bkash Transaction ID and paste.`}
+                <span className="mt-1 block text-[15px] leading-6 text-[#4f635b]">
+                  {method === "cod" ? "বই হাতে পেয়ে টাকা দিন।" : "সেন্ড মানি করে ট্রানজ্যাকশন আইডি দিন।"}
                 </span>
               </span>
-              {form.payment === method && <Check className="h-4 w-4 text-[#55E6E0]" strokeWidth={3} />}
+              {form.payment === method && <CheckCircle2 className="h-5 w-5 text-[#168568]" />}
             </label>
           ))}
         </div>
 
         {form.payment === "bkash" && (
-          <div className="mt-4 grid gap-4 rounded-xl border border-[#55E6E0]/20 bg-[#55E6E0]/[.045] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#55E6E0]/30 bg-[#07111F]/70 p-3.5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#55E6E0]/15 text-[#55E6E0]">
-                  <CreditCard className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#71869C]">bKash Number (Send Money)</p>
-                  <p className="font-mono text-base font-extrabold text-[#F4F0E8]">{STORE_CONFIG.bkashNumber}</p>
-                </div>
+          <div className="mt-4 grid gap-4 rounded-2xl border border-[#e2136e]/20 bg-[#fdf3f8] p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-[0_4px_14px_rgba(226,19,110,.08)]">
+              <div>
+                <p className="text-[14px] font-semibold text-[#4f635b]">এই নম্বরে সেন্ড মানি করুন</p>
+                <p className="mt-0.5 font-mono text-[22px] font-extrabold tracking-wide text-[#10322a]">{STORE_CONFIG.bkashNumber}</p>
               </div>
-              <button
-                type="button"
-                onClick={handleCopyBkash}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#55E6E0]/40 bg-[#55E6E0]/10 px-3.5 py-2 font-display text-[11px] font-extrabold uppercase tracking-[.1em] text-[#B8FFFA] transition hover:bg-[#55E6E0]/20 active:scale-95"
-              >
-                {copiedBkash ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#55E6E0]" strokeWidth={3} /> Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 text-[#55E6E0]" /> Tap to Copy
-                  </>
-                )}
+              <button type="button" onClick={handleCopyBkash} className="inline-flex items-center gap-1.5 rounded-full bg-[#e2136e] px-4 py-2.5 text-[15px] font-bold text-white transition hover:bg-[#c40f5f] active:scale-95">
+                {copiedBkash ? <><Check className="h-4 w-4" strokeWidth={3} /> কপি হয়েছে</> : <><Copy className="h-4 w-4" /> নম্বর কপি করুন</>}
               </button>
             </div>
-
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <FieldLabel>bKash number</FieldLabel>
-                <input value={form.bkashNumber} onChange={(e) => update("bkashNumber", e.target.value)} placeholder="01XXXXXXXXX" className="field-shell w-full rounded-lg px-4 py-3 text-sm text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" />
-                {errors.bkashNumber && <p className="mt-1.5 text-xs text-[#F28773]">{errors.bkashNumber}</p>}
+                <FieldLabel>যে বিকাশ নম্বর থেকে পাঠিয়েছেন</FieldLabel>
+                <div className="field-shell rounded-xl"><input type="tel" inputMode="tel" value={form.bkashNumber} onChange={(e) => update("bkashNumber", e.target.value)} placeholder="01XXXXXXXXX" className={inputClass} aria-invalid={!!errors.bkashNumber} /></div>
+                <ErrorText message={errors.bkashNumber} />
               </div>
               <div>
-                <FieldLabel>Transaction ID</FieldLabel>
-                <input required value={form.transactionId} onChange={(e) => update("transactionId", e.target.value)} placeholder="Enter your transaction ID" className="field-shell w-full rounded-lg px-4 py-3 text-sm text-[#F4F0E8] placeholder:text-[#63778D] focus:outline-none" aria-invalid={!!errors.transactionId} />
-                {errors.transactionId && <p className="mt-1.5 text-xs text-[#F28773]">{errors.transactionId}</p>}
+                <FieldLabel>ট্রানজ্যাকশন আইডি</FieldLabel>
+                <div className="field-shell rounded-xl"><input value={form.transactionId} onChange={(e) => update("transactionId", e.target.value)} placeholder="যেমন: 8N7A6B5C4D" className={inputClass} aria-invalid={!!errors.transactionId} /></div>
+                <ErrorText message={errors.transactionId} />
               </div>
             </div>
           </div>
         )}
       </div>
 
-      <div className="mt-8 flex flex-col gap-4 border-t border-white/[.08] pt-7 sm:flex-row sm:items-center sm:justify-between"><p className="flex items-center gap-2 text-xs leading-5 text-[#71869C]"><ShieldCheck className="h-4 w-4 shrink-0 text-[#55E6E0]" /> Your details stay private and are only used for delivery.</p><button type="submit" disabled={submitting} className="group inline-flex items-center justify-center gap-3 rounded-full bg-[#55E6E0] px-6 py-3.5 font-display text-[12px] font-extrabold uppercase tracking-[.13em] text-[#07111F] transition hover:-translate-y-0.5 hover:bg-[#B8FFFA] disabled:cursor-wait disabled:opacity-70">{submitting ? "Placing order…" : `Place order · ${money(total)}`} {!submitting && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}</button></div>
+      <div className="mt-8 border-t border-[#e6f1ec] pt-7">
+        <button type="submit" disabled={submitting} className="btn-primary group w-full !py-4 !text-[18px] disabled:cursor-wait disabled:opacity-70">
+          {submitting ? "অর্ডার দেওয়া হচ্ছে…" : `অর্ডার নিশ্চিত করুন · ${money(total)}`}
+          {!submitting && <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />}
+        </button>
+        <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] leading-6 text-[#4f635b]"><ShieldCheck className="h-4 w-4 shrink-0 text-[#168568]" /> আপনার তথ্য শুধু ডেলিভারির কাজে ব্যবহার করা হবে।</p>
+      </div>
     </form>
   );
 }
@@ -447,155 +504,84 @@ function OrderSummary({ order, draft }: { order: OrderRecord | null; draft: Form
   const delivery = order?.deliveryCharge ?? (location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge);
   const subtotal = order?.bookPrice ? order.bookPrice * quantity : STORE_CONFIG.bookPrice * quantity;
   const total = order?.total ?? subtotal + delivery;
+  const row = "flex items-center justify-between text-[16px]";
   return (
-    <aside className="glass-panel h-fit overflow-hidden rounded-2xl lg:sticky lg:top-28">
-      <div className="border-b border-white/[.08] px-5 py-5 sm:px-7"><div className="flex items-center justify-between"><div><p className="eyebrow mb-2">Order summary</p><h3 className="font-display text-xl font-extrabold">Your edition</h3></div><PackageCheck className="h-5 w-5 text-[#55E6E0]" /></div></div>
-      <div className="space-y-6 p-5 sm:p-7"><div className="flex gap-4"><BookCover small /><div className="min-w-0"><p className="font-display text-sm font-bold text-[#F4F0E8]">{STORE_CONFIG.bookName}</p><p className="mt-1 text-xs leading-5 text-[#71869C]">First edition<br />Hardcover · 110 pages</p><p className="mt-3 font-display text-sm font-bold text-[#55E6E0]">{money(STORE_CONFIG.bookPrice)}</p></div></div><div className="space-y-3 border-t border-white/[.08] pt-5 text-sm"><div className="flex justify-between text-[#91A3B8]"><span>Quantity</span><span className="text-[#F4F0E8]">× {quantity}</span></div><div className="flex justify-between text-[#91A3B8]"><span>Subtotal</span><span className="text-[#F4F0E8]">{money(subtotal)}</span></div><div className="flex justify-between text-[#91A3B8]"><span>Delivery · {location === "dhaka" ? "Dhaka" : "outside Dhaka"}</span><span className="text-[#F4F0E8]">{money(delivery)}</span></div></div><div className="border-t border-[#55E6E0]/25 pt-5"><div className="flex items-end justify-between"><span className="font-display text-xs font-bold uppercase tracking-[.13em] text-[#A7B5C5]">Total</span><span className="font-display text-3xl font-extrabold tracking-[-.05em] text-[#55E6E0]">{money(total)}</span></div><p className="mt-2 text-right text-[10px] uppercase tracking-[.13em] text-[#71869C]">{payment === "bkash" ? "bKash selected" : "Cash on delivery"}</p></div><div className="flex gap-3 rounded-lg bg-white/[.035] p-3 text-xs leading-5 text-[#71869C]"><CircleHelp className="mt-0.5 h-4 w-4 shrink-0 text-[#55E6E0]" /> Every order includes tracked delivery across Bangladesh.</div></div>
+    <aside lang="bn" className="order-bangla card h-fit overflow-hidden lg:sticky lg:top-24">
+      <div className="flex items-center justify-between border-b border-[#e6f1ec] bg-[#f5fbf8] px-5 py-4 sm:px-7">
+        <h3 className="font-display text-[20px] font-extrabold text-[#10322a]">অর্ডারের সারাংশ</h3>
+        <PackageCheck className="h-6 w-6 text-[#168568]" />
+      </div>
+      <div className="space-y-6 p-5 sm:p-7">
+        <div className="flex gap-4">
+          <BookCover small />
+          <div className="min-w-0">
+            <p className="font-display text-[19px] font-extrabold text-[#10322a]">{STORE_CONFIG.bookName}</p>
+            <p className="mt-1 text-[15px] leading-6 text-[#4f635b]">প্রথম সংস্করণ · হার্ডকভার<br />১৪৯ পৃষ্ঠা</p>
+            <p className="mt-2 font-display text-[18px] font-extrabold text-[#168568]">{money(STORE_CONFIG.bookPrice)}</p>
+          </div>
+        </div>
+        <div className="space-y-3 border-t border-dashed border-[#d6e8df] pt-5">
+          <div className={row}><span className="text-[#4f635b]">কপির সংখ্যা</span><span className="font-semibold text-[#10322a]">× {quantity.toLocaleString("bn-BD")}</span></div>
+          <div className={row}><span className="text-[#4f635b]">বইয়ের দাম</span><span className="font-semibold text-[#10322a]">{money(subtotal)}</span></div>
+          <div className={row}><span className="text-[#4f635b]">ডেলিভারি ({location === "dhaka" ? "ঢাকা" : "ঢাকার বাইরে"})</span><span className="font-semibold text-[#10322a]">{money(delivery)}</span></div>
+        </div>
+        <div className="rounded-xl bg-[#10322a] p-5 text-white">
+          <div className="flex items-end justify-between">
+            <span className="text-[16px] font-semibold text-white/85">সর্বমোট</span>
+            <span className="font-display text-[34px] font-extrabold leading-none">{money(total)}</span>
+          </div>
+          <p className="mt-2 text-right text-[14px] text-[#9ee6cb]">{payment === "bkash" ? "বিকাশে পেমেন্ট" : "ক্যাশ অন ডেলিভারি"}</p>
+        </div>
+        <div className="flex gap-3 rounded-xl bg-[#f5fbf8] p-4 text-[15px] leading-6 text-[#3d544b]"><CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-[#168568]" /> প্রতিটি অর্ডারেই ডেলিভারি ট্র্যাক করার সুবিধা আছে।</div>
+      </div>
     </aside>
   );
 }
 
 function Confirmation({ order }: { order: OrderRecord }) {
-  return <div className="glass-panel relative overflow-hidden rounded-2xl p-6 sm:p-10"><div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#55E6E0]/10 blur-3xl" /><div className="relative max-w-xl"><div className="mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#55E6E0]/40 bg-[#55E6E0]/10"><CheckCircle2 className="h-7 w-7 text-[#55E6E0]" /></div><p className="eyebrow mb-3">Order received</p><h3 className="font-display text-3xl font-extrabold tracking-[-.05em] sm:text-5xl">It’s on its way<br />to becoming yours.</h3><p className="mt-5 max-w-md text-[15px] leading-7 text-[#A7B5C5]">Thank you, {order.fullName.split(" ")[0]}. We’ll confirm your order and send delivery updates to {order.email || "your contact details"}.</p><div className="mt-8 grid gap-4 border-y border-white/[.1] py-5 sm:grid-cols-3"><div><p className="text-[10px] uppercase tracking-[.14em] text-[#71869C]">Order ID</p><p className="mt-1 font-display text-sm font-extrabold text-[#55E6E0]">#{order.orderId}</p></div><div><p className="text-[10px] uppercase tracking-[.14em] text-[#71869C]">Total</p><p className="mt-1 font-display text-sm font-extrabold text-[#F4F0E8]">{money(order.total)}</p></div><div><p className="text-[10px] uppercase tracking-[.14em] text-[#71869C]">Delivery</p><p className="mt-1 font-display text-sm font-extrabold text-[#F4F0E8]">{order.location === "dhaka" ? "Inside Dhaka" : "Outside Dhaka"}</p></div></div><a href="/track-order" className="mt-7 inline-flex items-center gap-3 rounded-full border border-[#55E6E0]/45 px-5 py-3 font-display text-[11px] font-extrabold uppercase tracking-[.14em] text-[#B8FFFA] transition hover:bg-[#55E6E0]/10">Track your order <ArrowRight className="h-4 w-4" /></a></div></div>;
-}
-
-function Preview() {
-  const [page, setPage] = useState(0);
-  const [turning, setTurning] = useState(false);
-  const [imageState, setImageState] = useState<"loading" | "ready" | "error">("loading");
-  const [retryNonce, setRetryNonce] = useState(0);
-  const touchStart = useRef<number | null>(null);
-  const current = STORE_CONFIG.previewPages[page];
-  const goToOrder = () => scrollToSection("order");
-
-  useEffect(() => {
-    setImageState("loading");
-    const nextPage = STORE_CONFIG.previewPages[page + 1];
-    if (nextPage) {
-      const preload = new Image();
-      preload.src = nextPage.src;
-    }
-  }, [page, retryNonce]);
-
-  const retryCurrentPage = () => {
-    setImageState("loading");
-    setRetryNonce(currentRetry => currentRetry + 1);
-  };
-
-  const turn = (direction: 1 | -1) => {
-    const next = page + direction;
-    if (next < 0 || next >= STORE_CONFIG.previewPages.length) return;
-    setTurning(true);
-    window.setTimeout(() => setTurning(false), 300);
-    setPage(next);
-  };
-
+  const stat = (label: string, value: string, accent = false) => (
+    <div className="rounded-xl bg-[#f5fbf8] p-4">
+      <p className="text-[14px] font-medium text-[#4f635b]">{label}</p>
+      <p className={`mt-1 font-display text-[18px] font-extrabold ${accent ? "text-[#168568]" : "text-[#10322a]"}`}>{value}</p>
+    </div>
+  );
   return (
-    <section id="preview" className="border-t border-white/[.07] bg-[#07111F] py-24 sm:py-32">
-      <div className="container">
-        <h2 className="font-display text-center font-extrabold tracking-[-.045em] text-[#F4F0E8] text-3xl sm:text-4xl">
-          Read a few pages.
-        </h2>
-        <div className="mt-14">
-          <div className="relative mx-auto w-full max-w-[390px]">
-            <div className="absolute -inset-5 rounded-[2rem] bg-[#55E6E0]/[.07] blur-xl" />
-            <div
-              onTouchStart={(e) => { touchStart.current = e.changedTouches[0].clientX; }}
-              onTouchEnd={(e) => {
-                if (touchStart.current === null) return;
-                const delta = e.changedTouches[0].clientX - touchStart.current;
-                if (Math.abs(delta) > 40) turn(delta < 0 ? 1 : -1);
-                touchStart.current = null;
-              }}
-              className={`relative aspect-[1413/2000] overflow-hidden rounded-xl border border-white/15 bg-[#0D1B2D] shadow-[18px_24px_50px_rgba(0,0,0,.3)] ${turning ? "page-turn" : ""}`}
-            >
-              {imageState !== "ready" && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0D1B2D] px-6 text-center" aria-live="polite">
-                  {imageState === "loading" ? (
-                    <>
-                      <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#55E6E0]/25 border-t-[#55E6E0]" />
-                      <p className="text-xs font-semibold text-[#A7B5C5]">Loading preview page…</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm font-semibold text-[#F4F0E8]">Preview page could not load.</p>
-                      <button type="button" onClick={retryCurrentPage} className="rounded-full border border-[#55E6E0]/45 px-4 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#B8FFFA] transition hover:bg-[#55E6E0]/10">
-                        Try again
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-              <img
-                key={`${page}-${retryNonce}`}
-                src={current.src}
-                alt={current.alt}
-                loading={page === 0 ? "eager" : "lazy"}
-                fetchPriority={page === 0 ? "high" : "auto"}
-                decoding="async"
-                onLoad={() => setImageState("ready")}
-                onError={() => setImageState("error")}
-                className={`h-full w-full object-cover transition-opacity duration-200 ${imageState === "ready" ? "opacity-100" : "opacity-0"}`}
-              />
-            </div>
-            
-            <div className="relative z-10 mt-5 flex items-center justify-between">
-              <button onClick={() => turn(-1)} disabled={page === 0} className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#71869C] transition hover:text-[#55E6E0] disabled:opacity-30">
-                <ChevronLeft className="h-4 w-4" /> Previous
-              </button>
-              <span className="font-display text-sm font-extrabold text-[#F4F0E8]/60">
-                Page {page + 1} <span className="font-normal">/</span> {STORE_CONFIG.previewPages.length}
-              </span>
-              <button onClick={() => turn(1)} disabled={page === STORE_CONFIG.previewPages.length - 1} className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#71869C] transition hover:text-[#55E6E0] disabled:opacity-30">
-                Next <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="relative z-10 mt-8 flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={goToOrder}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#55E6E0]/45 px-5 py-3.5 font-display text-[11px] font-extrabold uppercase tracking-[.13em] text-[#B8FFFA] transition hover:-translate-y-0.5 hover:bg-[#55E6E0]/10"
-              >
-                Order after reading <ArrowRight className="h-4 w-4 text-[#55E6E0]" />
-              </button>
-              
-              <a
-                href="https://drive.google.com/file/d/1XNaPlbdi3m7FkZ-mAKKoaIJmiLm0di_L/view?usp=sharing"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-3.5 font-display text-[11px] font-extrabold uppercase tracking-[.14em] text-[#A7B5C5] transition hover:-translate-y-0.5 hover:border-[#55E6E0]/55 hover:text-[#B8FFFA]"
-              >
-                Open PDF <span className="text-[#55E6E0]">↗</span>
-              </a>
-            </div>
-          </div>
+    <div className="card relative overflow-hidden p-6 sm:p-10">
+      <div className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[#48c9a1]/20 blur-3xl" />
+      <div className="relative max-w-xl">
+        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#ecf8f2]"><CheckCircle2 className="h-9 w-9 text-[#168568]" /></div>
+        <p className="text-[16px] font-semibold text-[#168568]">অর্ডার গ্রহণ করা হয়েছে</p>
+        <h3 className="mt-2 font-display text-[30px] font-extrabold leading-[1.25] text-[#10322a] sm:text-[40px]">আপনার বইটি শীঘ্রই পৌঁছে যাবে।</h3>
+        <p className="mt-4 max-w-md text-[17px] leading-8 text-[#3d544b]">ধন্যবাদ, {order.fullName.split(" ")[0]}। অর্ডার নিশ্চিত করে আমরা {order.email || "আপনার মোবাইল নম্বরে"} ডেলিভারির খবর জানাব।</p>
+        <div className="mt-7 grid gap-3 sm:grid-cols-3">
+          {stat("অর্ডার নম্বর", `#${order.orderId}`, true)}
+          {stat("সর্বমোট", money(order.total))}
+          {stat("ডেলিভারি", order.location === "dhaka" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে")}
         </div>
+        <a href="/track-order" className="btn-ghost mt-7">অর্ডারের অবস্থা দেখুন <ArrowRight className="h-5 w-5" /></a>
       </div>
-    </section>
+    </div>
   );
 }
 
 function About() {
   return (
-    <section id="about" className="border-t border-white/[.07] py-24 sm:py-32">
+    <section id="about" className="scroll-mt-20 py-20 sm:py-28">
       <div className="container">
-        <SectionIntro label="OUR MISSION" title="Technology that works for you." copy="We built this platform to simplify your daily experience." />
-        <div className="mt-14 grid gap-5 md:grid-cols-2">
+        <SectionIntro center label="আমাদের সম্পর্কে" title="বাংলাদেশের অগ্রগতির স্বার্থে" কপি="প্রতিদিনের জীবনকে আরও সহজ করতেই আমাদের এই উদ্যোগ।" />
+        <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
           {STORE_CONFIG.authors.map((author) => (
-            <article key={author.name} className="group relative overflow-hidden rounded-2xl border border-white/[.1] bg-[#0D1B2D] p-6 transition hover:-translate-y-1 hover:border-[#55E6E0]/35 sm:p-8">
-              <div className="absolute right-0 top-0 h-32 w-32 rounded-full bg-[#55E6E0]/[.05] blur-2xl" />
-              <div className="relative flex items-start gap-5">
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-[#55E6E0]/45 bg-[#55E6E0]/[.08] shadow-[0_6px_18px_rgba(0,0,0,.24)]">
+            <article key={author.name} className="card group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-12px_rgba(16,50,42,.2)] sm:p-8">
+              <div className="flex items-center gap-5">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full ring-4 ring-[#ecf8f2]">
                   <img src={author.portraitSrc} alt={`Portrait of ${author.name}`} className="h-full w-full object-cover object-center" />
                 </div>
                 <div>
-                  <p className="eyebrow mb-1">CURIO</p>
-                  <h3 className="font-display text-xl font-extrabold tracking-[-.04em]">{author.name}</h3>
-                  <p className="mt-1 text-xs uppercase tracking-[.13em] text-[#71869C]">{author.role}</p>
+                  <h3 className="font-display text-[22px] font-extrabold text-[#10322a]">{author.name}</h3>
+                  <span className="mt-1.5 inline-block rounded-full bg-[#ecf8f2] px-3 py-1 text-[14px] font-semibold text-[#0f6b53]">{author.role}</span>
                 </div>
               </div>
-              <p className="relative mt-7 max-w-md text-sm leading-7 text-[#A7B5C5]">{author.bio}</p>
+              <p className="mt-6 text-[16px] leading-8 text-[#3d544b]">{author.bio}</p>
             </article>
           ))}
         </div>
@@ -605,66 +591,49 @@ function About() {
 }
 
 function Footer() {
+  const link = "w-fit text-[16px] text-[#c9e6da] transition hover:text-white";
   return (
-    <footer className="border-t border-white/[.07] bg-[#050D17] py-12">
+    <footer className="bg-[#0d2a23] pb-24 pt-14 sm:pb-8 text-white">
       <div className="container">
-        <div className="grid gap-10 md:grid-cols-[1.2fr_.8fr_.8fr] md:gap-16">
+        <div className="grid gap-10 md:grid-cols-[1.3fr_.8fr_1fr] md:gap-14">
           <div>
-            <h2 className="font-display text-3xl font-extrabold tracking-[-.06em] text-[#F5F7F5]">
-              Curio
-            </h2>
-            <p className="mt-4 max-w-xs text-sm leading-6 text-[#71869C]">
-              Grow smarter, Live better.
-            </p>
+            <div className="flex items-center gap-2">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(0,0,0,.25)]">
+                <img src={STORE_CONFIG.logoSrc} alt="" className="h-7 w-7 object-contain" />
+              </span>
+              <span className="font-display text-[28px] font-extrabold tracking-[-.04em]">Curio</span>
+            </div>
+            <p className="mt-4 max-w-xs text-[16px] leading-7 text-[#c9e6da]">Grow Smarter, Live Better.</p>
           </div>
           <div>
-            <p className="eyebrow mb-4">Explore</p>
-            <div className="grid gap-3 text-sm text-[#A7B5C5]">
-              <button className="w-fit transition hover:text-[#55E6E0]" onClick={() => scrollToSection("order")}>
-                Order a copy
-              </button>
-              <button className="w-fit transition hover:text-[#55E6E0]" onClick={() => scrollToSection("preview")}>
-                Preview
-              </button>
-              <a className="w-fit transition hover:text-[#55E6E0]" href="/track-order">
-                Track order
-              </a>
-              <button className="w-fit transition hover:text-[#55E6E0]" onClick={() => scrollToSection("about")}>
-                About Curio
-              </button>
+            <p className="mb-4 font-display text-[17px] font-bold text-white">ঘুরে দেখুন</p>
+            <div className="grid gap-3">
+              <button className={link} onClick={() => scrollToSection("order")}>অর্ডার করুন</button>
+              <a className={link} href="/track-order">অর্ডার ট্র্যাক করুন</a>
+              <button className={link} onClick={() => scrollToSection("about")}>আমাদের সম্পর্কে</button>
             </div>
           </div>
           <div>
-            <p className="eyebrow mb-4">Keep in touch</p>
-            <div className="space-y-3 text-sm text-[#A7B5C5]">
-              <a
-                className="flex items-center gap-2 transition hover:text-[#55E6E0]"
-                href={`https://wa.me/${STORE_CONFIG.whatsAppNumber}`}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Chat with Curio on WhatsApp"
-              >
-                <img src="/images/whatsapp.png" alt="WhatsApp" className="h-[18px] w-[18px] shrink-0 object-contain" />
+            <p className="mb-4 font-display text-[17px] font-bold text-white">যোগাযোগ করুন</p>
+            <div className="space-y-3">
+              <a className={`${link} flex items-center gap-2.5`} href={`https://wa.me/${STORE_CONFIG.whatsAppNumber}`} target="_blank" rel="noreferrer" aria-label="Chat with Curio on WhatsApp">
+                <img src="/images/whatsapp.png" alt="WhatsApp" className="h-5 w-5 shrink-0 object-contain" />
                 {STORE_CONFIG.contactNumber}
               </a>
-              <a className="flex items-center gap-2 transition hover:text-[#55E6E0]" href={`mailto:${STORE_CONFIG.email}`}>
-                <Copy className="h-4 w-4 text-[#55E6E0]" />
+              <a className={`${link} flex items-center gap-2.5 break-all`} href={`mailto:${STORE_CONFIG.email}`}>
+                <Mail className="h-5 w-5 shrink-0 text-[#48c9a1]" />
                 {STORE_CONFIG.email}
               </a>
               <div className="flex gap-3 pt-2">
-                <a href={STORE_CONFIG.socialLinks.instagram} aria-label="Instagram" className="rounded-full border border-white/10 p-2 transition hover:border-[#55E6E0]/50 hover:text-[#55E6E0]">
-                  <Instagram className="h-4 w-4" />
-                </a>
-                <a href={STORE_CONFIG.socialLinks.facebook} aria-label="Facebook" className="rounded-full border border-white/10 p-2 transition hover:border-[#55E6E0]/50 hover:text-[#55E6E0]">
-                  <Facebook className="h-4 w-4" />
-                </a>
+                <a href={STORE_CONFIG.socialLinks.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="rounded-full bg-white/10 p-2.5 transition hover:bg-[#168568]"><Instagram className="h-5 w-5" /></a>
+                <a href={STORE_CONFIG.socialLinks.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" className="rounded-full bg-white/10 p-2.5 transition hover:bg-[#168568]"><Facebook className="h-5 w-5" /></a>
               </div>
             </div>
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/[.08] pt-5 text-[10px] uppercase tracking-[.13em] text-[#53677D] sm:flex-row sm:items-center sm:justify-between">
-          <span>© 2026 Curio. All rights reserved.</span>
-          <span>Designed by Shahnewaz</span>
+        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-[14px] text-[#9fbfb2] sm:flex-row sm:items-center sm:justify-between">
+          <span>© 2026 Curio All Rights Reserved</span>
+          <span>Developed by Shahnewaz</span>
         </div>
       </div>
     </footer>
@@ -673,7 +642,7 @@ function Footer() {
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [lastOrder, setLastOrder] = useState<OrderRecord | null>(null);
+  const [lastOrder, setLastঅর্ডার] = useState<OrderRecord | null>(null);
   const [draftForm, setDraftForm] = useState<FormState>(emptyForm);
 
   useEffect(() => {
@@ -687,31 +656,31 @@ export default function Home() {
     }
   }, []);
 
-  const orderTotalLabel = useMemo(() => lastOrder ? money(lastOrder.total) : money(STORE_CONFIG.bookPrice + STORE_CONFIG.insideDhakaCharge), [lastOrder]);
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#07111F] text-[#F4F0E8]">
+    <div lang="bn" className="min-h-screen overflow-x-hidden bg-white text-[#10322a]">
       <Header menuOpen={menuOpen} setMenuOpen={setMenuOpen} />
       <main>
         <Hero />
-        <section id="order" className="scroll-mt-24 py-24 sm:py-32">
+        <TrustStrip />
+        <section id="order" lang="bn" className="scroll-mt-20 py-20 sm:py-28">
           <div className="container">
-            <SectionIntro label="Reserve your copy" title="Guaranteed Delivery Across Bangladesh." copy={`The first edition is ${money(STORE_CONFIG.bookPrice)}. Estimated arrival in 4–7 days across Bangladesh.`} />
-            <div className="mt-14 grid items-start gap-6 lg:grid-cols-[1.18fr_.82fr] lg:gap-8">
-              {lastOrder ? <Confirmation order={lastOrder} /> : <OrderForm onOrder={setLastOrder} onDraftChange={setDraftForm} />}
+            <SectionIntro label="বইটি অর্ডার করুন" title="সারা বাংলাদেশে নিশ্চিত ডেলিভারি।" কপি={`প্রথম সংস্করণের দাম ${money(STORE_CONFIG.bookPrice)}। অর্ডারের পর আনুমানিক ৪–৭ দিনের মধ্যে বই পৌঁছে যাবে।`} />
+            <div className="mt-12 grid items-start gap-6 lg:grid-cols-[1.25fr_.75fr] lg:gap-8">
+              {lastOrder ? <Confirmation order={lastOrder} /> : <OrderForm onOrder={setLastঅর্ডার} onDraftChange={setDraftForm} />}
               <OrderSummary order={lastOrder} draft={draftForm} />
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[10px] font-bold uppercase tracking-[.14em] text-[#53677D]">
-              <span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#55E6E0]" /> Privacy-first checkout</span>
-              <span className="flex items-center gap-2"><Truck className="h-4 w-4 text-[#55E6E0]" /> Bangladesh-wide delivery</span>
-              <span className="flex items-center gap-2"><Zap className="h-4 w-4 text-[#55E6E0]" /> Instant confirmation</span>
-              <span className="sr-only">Current total {orderTotalLabel}</span>
             </div>
           </div>
         </section>
-        <Preview />
         <About />
       </main>
       <Footer />
+      {!lastOrder && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d6e8df] bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(16,50,42,.08)] backdrop-blur sm:hidden">
+          <button onClick={() => scrollToSection("order")} className="btn-primary w-full">
+            অর্ডার করুন · {money(STORE_CONFIG.bookPrice)} <ArrowRight className="h-5 w-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

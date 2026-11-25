@@ -5,14 +5,13 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import TrackOrder from "./pages/TrackOrder";
+
 const Home = lazy(() => import("./pages/Home"));
 const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const TrackOrder = lazy(() => import("./pages/TrackOrder"));
 const AdminOrders = lazy(() => import("./pages/AdminOrders"));
-
 function RouteLoadingFallback() {
-  return <main className="flex min-h-screen items-center justify-center bg-[#07111F] px-6 text-[#F4F0E8]" aria-live="polite"><div className="flex flex-col items-center gap-4 text-center"><span className="h-9 w-9 animate-spin rounded-full border-2 border-[#55E6E0]/25 border-t-[#55E6E0]" /><p className="font-display text-sm font-extrabold uppercase tracking-[.16em] text-[#B8FFFA]">Loading Curio…</p></div></main>;
+  return <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#183b32]" aria-live="polite"><div className="flex flex-col items-center gap-4 text-center"><span className="h-9 w-9 animate-spin rounded-full border-2 border-[#168568]/25 border-t-[#168568]" /><p className="font-display text-[17px] font-bold text-[#168568]">কিউরিও লোড হচ্ছে…</p></div></main>;
 }
 
 function Router() {
@@ -35,7 +34,7 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="dark">
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
           <Router />
