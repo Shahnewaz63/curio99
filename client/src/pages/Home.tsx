@@ -1,6 +1,5 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import {
-  ArrowDown,
   ArrowRight,
   BookOpen,
   Check,
@@ -10,11 +9,9 @@ import {
   Facebook,
   Instagram,
   Mail,
-  MapPin,
   Menu,
   Minus,
   PackageCheck,
-  Phone,
   Plus,
   ShieldCheck,
   Truck,
@@ -42,21 +39,21 @@ export const STORE_CONFIG = {
     facebook: "https://www.facebook.com/profile.php?id=61593414137387",
   },
   logoSrc: "/images/logo.png",
-  coverSrc: "/images/coverpage.png",
+  coverSrc: "/images/coverpage.jpg",
   ambientSrc: "/manus-storage/lumen-ambient-texture_0d58c35b.png",
   authors: [
     {
       name: "Shahnewaz Hossain",
       role: "প্রতিষ্ঠাতা",
       initials: "SH",
-      portraitSrc: "/images/snz.png",
+      portraitSrc: "/images/snz.jpg",
       bio: "শাহনেওয়াজ হোসেন বুয়েটের CSE বিভাগের একজন শিক্ষার্থী এবং প্রযুক্তি, শেখা ও ব্যক্তিগত উন্নয়নে আগ্রহী। তরুণদের নতুন কিছু শিখতে, প্রয়োজনীয় দক্ষতা অর্জন করতে এবং নিজেদের জীবনকে আরও সুন্দরভাবে গড়ে তুলতে উৎসাহিত করাই তাঁর লক্ষ্য।",
     },
     {
       name: "Md Atikuzzaman",
       role: "সহ-প্রতিষ্ঠাতা",
       initials: "AC",
-      portraitSrc: "/images/navid.png",
+      portraitSrc: "/images/navid.jpg",
       bio: "আতীকুজ্জামান বুয়েটের CSE বিভাগের একজন শিক্ষার্থী। তরুণরা যেন নিজেদের চিন্তাভাবনা কাজে লাগাতে পারে, নতুন দক্ষতা শিখতে পারে এবং নিজেদের স্বপ্নের পথে এগিয়ে যেতে পারে, সেই চেষ্টায় তিনি বিশ্বাসী।",
     },
   ],
@@ -233,7 +230,7 @@ function Hero() {
             </a>
           </div>
           <a href="/track-order" className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold text-[#0f6b53] sm:mt-5 sm:text-[16px] underline-offset-4 hover:underline">
-            <PackageCheck className="h-5 w-5" /> আপনার অর্ডার ট্রাক করুন
+            <PackageCheck className="h-5 w-5" /> আপনার অর্ডার ট্র্যাক করুন
           </a>
         </div>
 
@@ -292,6 +289,7 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
   const subtotal = STORE_CONFIG.bookPrice * form.quantity;
   const total = subtotal + deliveryCharge;
 
+  const MAX_QUANTITY = 50;
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const handleCopyBkash = () => {
@@ -367,6 +365,7 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
       };
       sessionStorage.setItem("curio-order-success", JSON.stringify({ orderId: created.orderId, fullName: created.fullName, phone: created.phone }));
       onOrder(order);
+      window.setTimeout(() => scrollToSection("order"), 50);
     } catch {
       toast.error("আপনার অর্ডারটি সম্পন্ন করা যায়নি।", { description: "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।" });
     } finally {
@@ -416,7 +415,7 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
           <div className="inline-flex items-center rounded-xl border-2 border-[#e0eee7] bg-white">
             <button type="button" onClick={() => update("quantity", Math.max(1, form.quantity - 1))} className="flex h-11 w-11 items-center justify-center text-[#3d544b] sm:h-12 sm:w-12 transition hover:text-[#168568]" aria-label="কপির সংখ্যা কমান"><Minus className="h-5 w-5" /></button>
             <span className="w-10 text-center font-display text-[20px] font-extrabold text-[#10322a]">{form.quantity}</span>
-            <button type="button" onClick={() => update("quantity", form.quantity + 1)} className="flex h-11 w-11 items-center justify-center text-[#3d544b] sm:h-12 sm:w-12 transition hover:text-[#168568]" aria-label="কপির সংখ্যা বাড়ান"><Plus className="h-5 w-5" /></button>
+            <button type="button" onClick={() => update("quantity", Math.min(MAX_QUANTITY, form.quantity + 1))} disabled={form.quantity >= MAX_QUANTITY} className="flex h-11 w-11 items-center justify-center text-[#3d544b] sm:h-12 sm:w-12 transition hover:text-[#168568]" aria-label="কপির সংখ্যা বাড়ান"><Plus className="h-5 w-5" /></button>
           </div>
         </div>
         <div><FieldLabel optional>বিশেষ নির্দেশনা</FieldLabel><div className="field-shell rounded-xl"><input value={form.note} onChange={(e) => update("note", e.target.value)} placeholder="ডেলিভারি সংক্রান্ত কিছু জানাতে চান?" className={inputClass} /></div></div>
@@ -627,6 +626,19 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [lastOrder, setLastঅর্ডার] = useState<OrderRecord | null>(null);
   const [draftForm, setDraftForm] = useState<FormState>(emptyForm);
+  const [showStickyOrder, setShowStickyOrder] = useState(false);
+
+  useEffect(() => {
+    const targets = ["top", "order"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    if (!targets.length || typeof IntersectionObserver === "undefined") return;
+    const visible = new Map<Element, boolean>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => visible.set(entry.target, entry.isIntersecting));
+      setShowStickyOrder(!Array.from(visible.values()).some(Boolean));
+    }, { threshold: 0.05 });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined" && (window as any).fbq) {
@@ -658,8 +670,8 @@ export default function Home() {
       </main>
       <Footer />
       {!lastOrder && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d6e8df] bg-white/95 px-4 py-2.5 shadow-[0_-8px_24px_rgba(16,50,42,.08)] backdrop-blur sm:hidden">
-          <button onClick={() => scrollToSection("order")} className="btn-primary w-full">
+        <div aria-hidden={!showStickyOrder} className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#d6e8df] bg-white/95 px-4 pt-2.5 pb-[max(.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,50,42,.08)] backdrop-blur transition-transform duration-300 sm:hidden ${showStickyOrder ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
+          <button tabIndex={showStickyOrder ? 0 : -1} onClick={() => scrollToSection("order")} className="btn-primary w-full">
             অর্ডার করুন · {money(STORE_CONFIG.bookPrice)} <ArrowRight className="h-5 w-5" />
           </button>
         </div>

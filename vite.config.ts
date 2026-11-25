@@ -150,7 +150,10 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+// Manus editor tooling is only useful while developing locally; keep it out of the
+// production bundle (it inlines ~360 kB of script into index.html).
+const devOnly = (plugin: Plugin): Plugin => ({ ...plugin, apply: "serve" });
+const plugins = [react(), tailwindcss(), jsxLocPlugin(), devOnly(vitePluginManusRuntime() as Plugin), devOnly(vitePluginManusDebugCollector())];
 
 export default defineConfig({
   plugins,

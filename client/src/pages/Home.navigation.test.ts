@@ -4,40 +4,28 @@ import { describe, expect, it } from "vitest";
 
 const source = readFileSync(path.join(import.meta.dirname, "Home.tsx"), "utf8");
 
-describe("homepage preview navigation", () => {
-  it("keeps the numbered preview heading and direct order and tracking destinations", () => {
-    expect(source).toContain(">02</span>");
-    expect(source).toContain('const goToOrder = () => scrollToSection("order");');
-    expect(source).toContain('const goToTracking = () => window.location.assign("/track-order");');
-    expect(source).toContain("03</span> Track order");
-    expect(source).toContain("onClick={goToOrder}");
-    expect(source).toContain("onClick={goToTracking}");
-    expect(source).toContain('style={{ fontSize: "37px" }}>02</span>');
-    expect(source).toContain('style={{ fontSize: "27px" }}>Read a few pages.</h2>');
+describe("homepage storefront", () => {
+  it("shows the current book, price and order actions", () => {
+    expect(source).toContain('bookName: "AI সহজপাঠ"');
+    expect(source).toContain("bookPrice: 299");
+    expect(source).toContain("১৪৯ পৃষ্ঠা");
+    expect(source).toContain("এখনই অর্ডার করুন");
+    expect(source).toContain("1wUlCiOLlR9JFlsmRrN2ADoBjhl1cPSNK");
+    expect(source).toContain('href="/track-order"');
+    expect(source).not.toContain("line-through");
   });
 
-  it("keeps the approved Curio mission, team, and contact copy", () => {
-    expect(source).toContain('label="OUR MISSION"');
-    expect(source).toContain('title="Technology that works for you."');
-    expect(source).toContain('name: "Md Atikuzzaman"');
-    expect(source).toContain('role: "Co-founder"');
-    expect(source).toContain('0{index + 1} / CURIO');
+  it("keeps contact details and payment options", () => {
     expect(source).toContain('contactNumber: "+880 1603453483"');
-    expect(source).toContain("Grow smarter, Live better.");
-    expect(source).toContain("bookPrice: 299");
-    expect(source).toContain("line-through");
-    expect(source).toContain("৳299");
-    expect(source).toContain("৳299");
-    expect(source).toContain("Transaction ID required.");
-    expect(source).toContain("Add the bKash transaction ID.");
-    expect(source).toContain("whatsAppNumber: \"8801603453483\"");
-    expect(source).toContain("whatsapp-footer-icon-round_167860f8.png");
-    expect(source).toContain("Loading preview page…");
-    expect(source).toContain("Preview page could not load.");
-    expect(source).toContain("fetchPriority={page === 0 ? \"high\" : \"auto\"}");
-    expect(source).toContain("const preload = new Image();");
-    expect(source).toContain("Make sure the local server is running with pnpm dev");
-    expect(source).toContain("1XNaPlbdi3m7FkZ-mAKKoaIJmiLm0di_L");
-    expect(source).toContain("Open PDF");
+    expect(source).toContain('whatsAppNumber: "8801603453483"');
+    expect(source).toContain('bkashNumber: "01908579453"');
+    expect(source).toContain("/images/bkash.png");
+    expect(source).toContain('name: "Md Atikuzzaman"');
+  });
+
+  it("caps quantity at the server limit and validates bKash details", () => {
+    expect(source).toContain("const MAX_QUANTITY = 50;");
+    expect(source).toContain('form.payment === "bkash" && !form.bkashNumber.trim()');
+    expect(source).toContain('form.payment === "bkash" && !form.transactionId.trim()');
   });
 });

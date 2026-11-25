@@ -110,7 +110,7 @@ function DashboardLayoutContent({
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
-  const activeMenuItem = menuItems.find(item => item.path === location);
+  const activeMenuItem = menuItems.find(item => item.path === location || (item.path === "/admin/orders" && location === "/admin"));
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -167,11 +167,13 @@ function DashboardLayoutContent({
                 <PanelLeft className="h-4 w-4 text-muted-foreground" />
               </button>
               {!isCollapsed ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold tracking-tight truncate">
-                    Navigation
+                <a href="/" className="flex items-center gap-2 min-w-0">
+                  <img src="/images/logo.png" alt="" className="h-7 w-6 shrink-0 object-contain" />
+                  <span className="font-display text-[20px] font-extrabold leading-none tracking-[-.04em] text-[#10322a] truncate">
+                    Curio
                   </span>
-                </div>
+                  <span className="rounded-full bg-[#ecf8f2] px-2 py-0.5 text-[11px] font-bold text-[#0f6b53]">Admin</span>
+                </a>
               ) : null}
             </div>
           </SidebarHeader>
@@ -179,14 +181,14 @@ function DashboardLayoutContent({
           <SidebarContent className="gap-0">
             <SidebarMenu className="px-2 py-1">
               {menuItems.map(item => {
-                const isActive = location === item.path;
+                const isActive = location === item.path || (item.path === "/admin/orders" && location === "/admin");
                 return (
                   <SidebarMenuItem key={item.path}>
                     <SidebarMenuButton
                       isActive={isActive}
                       onClick={() => setLocation(item.path)}
                       tooltip={item.label}
-                      className={`h-10 transition-all font-normal`}
+                      className={`h-10 text-[15px] transition-all ${isActive ? "font-semibold" : "font-normal"}`}
                     >
                       <item.icon
                         className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}

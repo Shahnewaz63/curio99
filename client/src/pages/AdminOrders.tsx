@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { AlertTriangle, CheckCircle2, Database, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Database, RefreshCw, ShieldCheck, ShoppingBag, Trash2, Truck, Wallet } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { formatBangladeshDateTime } from "@/lib/time";
 import { toast } from "sonner";
@@ -18,9 +18,10 @@ const statusOptions = [
 type StatusValue = (typeof statusOptions)[number][0];
 
 function statusClasses(status: StatusValue) {
-  if (status === "cancelled") return "border-[#F28773]/50 bg-[#F28773]/15 text-[#F6B1A4]";
-  if (["processing", "shipped", "delivered"].includes(status)) return "border-[#56D695]/45 bg-[#56D695]/12 text-[#B7F5CB]";
-  return "border-[#FFCF27]/45 bg-[#FFCF27]/12 text-[#F4E4A1]";
+  if (status === "cancelled") return "bg-[#fdecea] text-[#b9382d]";
+  if (status === "delivered") return "bg-[#168568] text-white";
+  if (["processing", "shipped", "confirmed"].includes(status)) return "bg-[#ecf8f2] text-[#0f6b53]";
+  return "bg-[#fdf6e7] text-[#8a5a0b]";
 }
 
 function statusLabel(status: string) {
@@ -107,95 +108,172 @@ export default function AdminOrders() {
     }
   };
 
-  if (loading) return <div className="min-h-screen bg-[#07111F]" />;
-  if (!user) return <main className="flex min-h-screen items-center justify-center bg-[#07111F] p-6 text-[#F4F0E8]"><div className="w-full max-w-md border border-[#55E6E0]/30 bg-[#0D1B2D] p-8"><ShieldCheck className="h-8 w-8 text-[#55E6E0]" /><p className="mt-5 text-[10px] font-bold uppercase tracking-[.18em] text-[#55E6E0]">Private order desk</p><h1 className="mt-3 font-display text-3xl font-extrabold">Administrator sign-in</h1><p className="mt-3 leading-7 text-[#A7B5C5]">Enter the private administrator credentials to access customer orders and fulfilment tools.</p>{credentialConfiguration.data && !credentialConfiguration.data.configured && <div className="mt-6 border border-[#FFCF27]/35 bg-[#FFCF27]/[.08] p-4 text-sm leading-6 text-[#F4E4A1]">Local credentials are not configured. Create <code className="rounded bg-[#07111F]/65 px-1.5 py-0.5 text-[#F4F0E8]">.env.local</code> in the project root, set both admin values, then restart <code className="rounded bg-[#07111F]/65 px-1.5 py-0.5 text-[#F4F0E8]">pnpm dev</code>.</div>}<form onSubmit={submitCredentialLogin} className="mt-7 space-y-4"><label className="block text-sm font-semibold text-[#F4F0E8]">Administrator ID<input value={adminId} onChange={event => setAdminId(event.target.value)} autoComplete="username" required disabled={credentialConfiguration.data?.configured === false} className="mt-2 w-full border border-white/[.16] bg-[#07111F] px-4 py-3 text-sm text-[#F4F0E8] outline-none transition focus:border-[#55E6E0] disabled:cursor-not-allowed disabled:opacity-50" /></label><label className="block text-sm font-semibold text-[#F4F0E8]">Password<input value={adminPassword} onChange={event => setAdminPassword(event.target.value)} type="password" autoComplete="current-password" required disabled={credentialConfiguration.data?.configured === false} className="mt-2 w-full border border-white/[.16] bg-[#07111F] px-4 py-3 text-sm text-[#F4F0E8] outline-none transition focus:border-[#55E6E0] disabled:cursor-not-allowed disabled:opacity-50" /></label><button type="submit" disabled={credentialLogin.isPending || credentialConfiguration.data?.configured === false} className="w-full bg-[#FFCF27] px-5 py-3 text-[11px] font-bold uppercase tracking-[.14em] text-[#07111F] transition hover:bg-[#F4F0E8] disabled:cursor-wait disabled:opacity-70">{credentialLogin.isPending ? "Checking access…" : "Open admin panel"}</button></form><a href="/" className="mt-6 inline-block text-sm font-semibold text-[#55E6E0]">Back to storefront</a></div></main>;
-  if (user.role !== "admin") return <main className="flex min-h-screen items-center justify-center bg-[#07111F] p-6 text-[#F4F0E8]"><div className="max-w-md border border-[#F28773]/30 bg-[#0D1B2D] p-8"><AlertTriangle className="h-8 w-8 text-[#F28773]" /><h1 className="mt-5 font-display text-3xl font-extrabold">Owner access only</h1><p className="mt-3 leading-7 text-[#A7B5C5]">This orders dashboard is limited to the project owner.</p><a href="/" className="mt-7 inline-block text-sm font-semibold text-[#55E6E0]">Back to storefront</a></div></main>;
+  const inputClass = "mt-2 w-full rounded-xl border-2 border-[#e0eee7] bg-white px-4 py-3 text-[16px] text-[#10322a] outline-none transition placeholder:text-[#6d8078] focus:border-[#168568] focus:shadow-[0_0_0_4px_rgba(22,133,104,.12)] disabled:cursor-not-allowed disabled:opacity-50";
+  const selectClass = "rounded-lg border-2 border-[#e0eee7] bg-white px-3 py-2 text-[14px] font-semibold text-[#10322a] outline-none transition focus:border-[#168568] disabled:opacity-50";
+
+  if (loading) return <div className="min-h-screen bg-[#f5fbf8]" />;
+  if (!user) return (
+    <main className="hero-bg flex min-h-screen items-center justify-center p-5 text-[#10322a]">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <AdminBrand />
+        <span className="eyebrow mt-7"><ShieldCheck className="h-4 w-4" /> Private order desk</span>
+        <h1 className="mt-3 font-display text-[28px] font-extrabold leading-tight sm:text-[32px]">Administrator sign-in</h1>
+        <p className="mt-2 text-[15px] leading-7 text-[#3d544b]">Enter the private administrator credentials to manage customer orders.</p>
+        {credentialConfiguration.data && !credentialConfiguration.data.configured && (
+          <div className="mt-5 rounded-xl border border-[#e7a748]/40 bg-[#fdf6e7] p-4 text-[14px] leading-6 text-[#6b4a0e]">
+            Local credentials are not configured. Create <code className="rounded bg-white px-1.5 py-0.5">.env.local</code> in the project root, set both admin values, then restart <code className="rounded bg-white px-1.5 py-0.5">pnpm dev</code>.
+          </div>
+        )}
+        <form onSubmit={submitCredentialLogin} className="mt-6 space-y-4">
+          <label className="block text-[15px] font-bold">Administrator ID<input value={adminId} onChange={event => setAdminId(event.target.value)} autoComplete="username" required disabled={credentialConfiguration.data?.configured === false} className={inputClass} /></label>
+          <label className="block text-[15px] font-bold">Password<input value={adminPassword} onChange={event => setAdminPassword(event.target.value)} type="password" autoComplete="current-password" required disabled={credentialConfiguration.data?.configured === false} className={inputClass} /></label>
+          <button type="submit" disabled={credentialLogin.isPending || credentialConfiguration.data?.configured === false} className="btn-primary w-full disabled:cursor-wait disabled:opacity-70">{credentialLogin.isPending ? "Checking access…" : "Open admin panel"}</button>
+        </form>
+        <a href="/" className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0f6b53] hover:underline"><ArrowLeft className="h-4 w-4" /> Back to storefront</a>
+      </div>
+    </main>
+  );
+  if (user.role !== "admin") return (
+    <main className="hero-bg flex min-h-screen items-center justify-center p-5 text-[#10322a]">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <AdminBrand />
+        <div className="mt-7 flex h-12 w-12 items-center justify-center rounded-full bg-[#fdecea]"><AlertTriangle className="h-6 w-6 text-[#b9382d]" /></div>
+        <h1 className="mt-4 font-display text-[28px] font-extrabold">Owner access only</h1>
+        <p className="mt-2 text-[15px] leading-7 text-[#3d544b]">This orders dashboard is limited to the project owner.</p>
+        <a href="/" className="btn-ghost mt-6"><ArrowLeft className="h-4 w-4" /> Back to storefront</a>
+      </div>
+    </main>
+  );
 
   const visibleOrders = orders.data ?? [];
   const allSelected = visibleOrders.length > 0 && selectedIds.length === visibleOrders.length;
   const isWorking = updateStatus.isPending || bulkUpdateStatus.isPending || deleteOrder.isPending || bulkDelete.isPending;
+  const activeOrders = visibleOrders.filter(order => order.status !== "cancelled");
+  const stats = [
+    { icon: ShoppingBag, label: "Total orders", value: visibleOrders.length.toLocaleString("en-BD") },
+    { icon: Clock, label: "Awaiting confirmation", value: visibleOrders.filter(order => order.status === "confirmation_pending").length.toLocaleString("en-BD") },
+    { icon: Truck, label: "Shipped / delivered", value: visibleOrders.filter(order => order.status === "shipped" || order.status === "delivered").length.toLocaleString("en-BD") },
+    { icon: Wallet, label: "Revenue (excl. cancelled)", value: `৳${activeOrders.reduce((sum, order) => sum + order.total, 0).toLocaleString("en-BD")}` },
+  ];
 
   return (
     <DashboardLayout>
-      <div className="min-h-[calc(100vh-2rem)] bg-[#07111F] p-5 text-[#F4F0E8] sm:p-8">
+      <div className="min-h-[calc(100vh-2rem)] rounded-2xl bg-[#f5fbf8] p-4 text-[#10322a] sm:p-8">
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col justify-between gap-5 border-b border-white/[.08] pb-7 sm:flex-row sm:items-end">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#55E6E0]">Private order desk</p>
-              <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-.06em]">Orders</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#A7B5C5]">Select multiple orders to update fulfillment status or remove records together.</p>
+              <span className="eyebrow"><ShieldCheck className="h-4 w-4" /> Owner access verified</span>
+              <h1 className="mt-3 font-display text-[30px] font-extrabold leading-tight sm:text-[40px]">Orders</h1>
+              <p className="mt-1 max-w-xl text-[15px] leading-7 text-[#3d544b]">Select multiple orders to update their status or remove them together.</p>
             </div>
-            <div className="flex items-center gap-3 border border-[#55E6E0]/25 bg-[#55E6E0]/[.06] px-4 py-3 text-xs text-[#B8FFFA]">
-              <ShieldCheck className="h-4 w-4" /> Owner access verified
-            </div>
+            <button type="button" onClick={() => refreshOrders()} disabled={orders.isFetching} className="btn-ghost !py-2.5 !text-[15px] disabled:opacity-60">
+              <RefreshCw className={`h-4 w-4 text-[#168568] ${orders.isFetching ? "animate-spin" : ""}`} /> Refresh
+            </button>
           </div>
 
+          {orders.data && (
+            <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {stats.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="card flex items-center gap-3 p-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ecf8f2] text-[#168568]"><Icon className="h-5 w-5" /></span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-[22px] font-extrabold leading-tight">{value}</span>
+                    <span className="block text-[13px] leading-5 text-[#4f635b]">{label}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
           {selectedIds.length > 0 && (
-            <section className="mt-6 flex flex-col gap-3 border border-[#55E6E0]/30 bg-[#55E6E0]/[.06] p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm font-semibold text-[#B8FFFA]">{selectedIds.length} order{selectedIds.length === 1 ? "" : "s"} selected</p>
+            <section className="mt-6 flex flex-col gap-3 rounded-2xl border-2 border-[#168568]/30 bg-white p-4 shadow-[0_10px_30px_-12px_rgba(16,50,42,.2)] sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[15px] font-bold text-[#0f6b53]">{selectedIds.length} order{selectedIds.length === 1 ? "" : "s"} selected</p>
               <div className="flex flex-wrap gap-2">
-                <select aria-label="Bulk order status" value={bulkStatus} disabled={isWorking} onChange={event => setBulkStatus(event.target.value as StatusValue)} className="border border-[#55E6E0]/30 bg-[#07111F] px-3 py-2 text-xs font-semibold text-[#F4F0E8] focus:outline-none focus:ring-1 focus:ring-[#55E6E0]">{statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-                <button type="button" disabled={isWorking} onClick={() => bulkUpdateStatus.mutate({ orderIds: selectedIds, status: bulkStatus })} className="border border-[#56D695]/55 px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#B7F5CB] transition hover:bg-[#56D695]/10 disabled:opacity-50">Set status</button>
-                <button type="button" disabled={isWorking} onClick={confirmBulkDeletion} className="border border-[#F28773]/55 px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#F6B1A4] transition hover:bg-[#F28773]/10 disabled:opacity-50">Delete selected</button>
+                <select aria-label="Bulk order status" value={bulkStatus} disabled={isWorking} onChange={event => setBulkStatus(event.target.value as StatusValue)} className={selectClass}>{statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                <button type="button" disabled={isWorking} onClick={() => bulkUpdateStatus.mutate({ orderIds: selectedIds, status: bulkStatus })} className="rounded-lg bg-[#168568] px-4 py-2 text-[14px] font-bold text-white transition hover:bg-[#0f6b53] disabled:opacity-50">Set status</button>
+                <button type="button" disabled={isWorking} onClick={confirmBulkDeletion} className="rounded-lg border-2 border-[#e3a29b] px-4 py-2 text-[14px] font-bold text-[#b9382d] transition hover:bg-[#fdecea] disabled:opacity-50">Delete selected</button>
               </div>
             </section>
           )}
 
-          {orders.isLoading && <p className="py-12 text-sm text-[#A7B5C5]">Loading orders…</p>}
-          {orders.error && <div className="mt-8 border border-[#F28773]/30 bg-[#F28773]/[.08] p-5 text-[#F6B1A4]">Orders could not be loaded. Only the configured owner account can access this page.</div>}
+          {orders.isLoading && (
+            <div className="flex items-center gap-3 py-12 text-[15px] text-[#3d544b]"><span className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#168568]/25 border-t-[#168568]" /> Loading orders…</div>
+          )}
+          {orders.error && <div className="mt-6 rounded-xl border border-[#e3a29b] bg-[#fdecea] p-5 text-[15px] text-[#8a2a21]">Orders could not be loaded. Only the configured owner account can access this page.</div>}
           {orders.data && (
-            <div className="mt-8 overflow-hidden border border-white/[.1] bg-[#0D1B2D]">
+            <div className="card mt-6 overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="min-w-[1160px] w-full text-left text-sm">
-                  <thead className="border-b border-white/[.08] bg-white/[.025] text-[10px] uppercase tracking-[.13em] text-[#71869C]">
+                <table className="w-full min-w-[1100px] text-left text-[14px]">
+                  <thead className="border-b border-[#e0eee7] bg-[#f5fbf8] text-[13px] font-bold text-[#3d544b]">
                     <tr>
-                      <th className="w-12 px-4 py-4"><input aria-label="Select all displayed orders" type="checkbox" checked={allSelected} onChange={toggleAll} className="h-4 w-4 accent-[#55E6E0]" /></th>
-                      <th className="px-5 py-4">Order</th>
-                      <th className="px-5 py-4">Customer</th>
-                      <th className="px-5 py-4">Delivery</th>
-                      <th className="px-5 py-4">Total</th>
-                      <th className="px-5 py-4">Status</th>
-                      <th className="px-5 py-4">Sheet</th>
-                      <th className="px-5 py-4">Placed (BDT)</th>
+                      <th className="w-12 px-4 py-3.5"><input aria-label="Select all displayed orders" type="checkbox" checked={allSelected} onChange={toggleAll} className="h-4 w-4 accent-[#168568]" /></th>
+                      <th className="px-4 py-3.5">Order</th>
+                      <th className="px-4 py-3.5">Customer</th>
+                      <th className="px-4 py-3.5">Delivery</th>
+                      <th className="px-4 py-3.5">Total</th>
+                      <th className="px-4 py-3.5">Status</th>
+                      <th className="px-4 py-3.5">Sheet</th>
+                      <th className="px-4 py-3.5">Placed (BDT)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleOrders.map(order => (
-                      <tr key={order.orderId} className={selectedIds.includes(order.orderId) ? "border-b border-[#55E6E0]/20 bg-[#55E6E0]/[.035] align-top last:border-b-0" : "border-b border-white/[.06] align-top last:border-b-0"}>
-                        <td className="px-4 py-5"><input aria-label={`Select ${order.orderId}`} type="checkbox" checked={selectedIds.includes(order.orderId)} onChange={() => toggleOrder(order.orderId)} className="h-4 w-4 accent-[#55E6E0]" /></td>
-                        <td className="px-5 py-5">
-                          <p className="font-display font-extrabold text-[#F4F0E8]">#{order.orderId}</p>
-                          <p className="mt-1 text-xs text-[#71869C]">{order.paymentMethod.toUpperCase()} · {order.paymentStatus}</p>
-                          <button type="button" disabled={isWorking} onClick={() => confirmDeletion(order.orderId)} className="mt-3 inline-flex items-center gap-2 border border-[#F28773]/45 px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#F6B1A4] transition hover:bg-[#F28773]/10 disabled:cursor-wait disabled:opacity-60"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
-                        </td>
-                        
-                        {/* Updated Customer Column */}
-                        <td className="px-5 py-5">
-                          <p className="font-semibold text-[#F4F0E8]">{order.fullName}</p>
-                          {(order.email || (order as any).customerEmail) && (
-                            <p className="mt-1 text-xs text-[#55E6E0]">
-                              {order.email || (order as any).customerEmail}
-                            </p>
-                          )}
-                          <p className="mt-1 text-xs text-[#A7B5C5]">{order.phone}</p>
-                          <p className="mt-1 max-w-[220px] text-xs leading-5 text-[#71869C]">{order.address}</p>
-                        </td>
-
-                        <td className="px-5 py-5 text-xs leading-5 text-[#A7B5C5]">{order.deliveryLocation === "dhaka" ? "Inside Dhaka" : "Outside Dhaka"}<br />{order.quantity} copy{order.quantity > 1 ? "ies" : ""}</td>
-                        <td className="px-5 py-5 font-display font-extrabold text-[#55E6E0]">৳{order.total.toLocaleString("en-BD")}</td>
-                        <td className="px-5 py-5"><span className={`inline-flex border px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[.1em] ${statusClasses(order.status as StatusValue)}`}>{statusLabel(order.status)}</span><select aria-label={`Status for ${order.orderId}`} value={order.status} disabled={isWorking} onChange={event => updateStatus.mutate({ orderId: order.orderId, status: event.target.value as StatusValue })} className="mt-3 block border border-[#55E6E0]/25 bg-[#07111F] px-3 py-2 text-xs font-semibold text-[#F4F0E8] focus:outline-none focus:ring-1 focus:ring-[#55E6E0]">{statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td>
-                        <td className="px-5 py-5"><div className="flex items-center gap-2 text-xs"><span className={order.sheetSyncState === "synced" ? "text-[#B8FFFA]" : order.sheetSyncState === "failed" ? "text-[#F6B1A4]" : "text-[#FFCF27]"}>{order.sheetSyncState === "synced" ? <CheckCircle2 className="h-4 w-4" /> : <Database className="h-4 w-4" />}</span><span className="capitalize text-[#A7B5C5]">{order.sheetSyncState}</span></div>{order.sheetSyncState === "failed" && <button type="button" onClick={() => retrySheet.mutate({ orderId: order.orderId })} className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.12em] text-[#55E6E0]"><RefreshCw className="h-3 w-3" /> Retry</button>}</td>
-                        <td className="px-5 py-5 text-xs text-[#71869C]">{formatBangladeshDateTime(order.createdAt)}</td>
-                      </tr>
-                    ))}
+                    {visibleOrders.map(order => {
+                      const selected = selectedIds.includes(order.orderId);
+                      const email = order.email || (order as any).customerEmail;
+                      return (
+                        <tr key={order.orderId} className={`border-b border-[#eef5f1] align-top transition last:border-b-0 ${selected ? "bg-[#ecf8f2]" : "hover:bg-[#fafdfb]"}`}>
+                          <td className="px-4 py-4"><input aria-label={`Select ${order.orderId}`} type="checkbox" checked={selected} onChange={() => toggleOrder(order.orderId)} className="h-4 w-4 accent-[#168568]" /></td>
+                          <td className="px-4 py-4">
+                            <p className="font-display text-[15px] font-extrabold text-[#10322a]">#{order.orderId}</p>
+                            <p className="mt-1 text-[13px] text-[#4f635b]">{order.paymentMethod === "bkash" ? "bKash" : "COD"} · {order.paymentStatus}</p>
+                            <button type="button" disabled={isWorking} onClick={() => confirmDeletion(order.orderId)} className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[#e3a29b] px-2.5 py-1.5 text-[13px] font-semibold text-[#b9382d] transition hover:bg-[#fdecea] disabled:cursor-wait disabled:opacity-60"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                          </td>
+                          <td className="px-4 py-4">
+                            <p className="font-semibold text-[#10322a]">{order.fullName}</p>
+                            <a href={`tel:${order.phone}`} className="mt-1 block text-[13px] font-medium text-[#0f6b53] hover:underline">{order.phone}</a>
+                            {email && <a href={`mailto:${email}`} className="mt-0.5 block text-[13px] text-[#0f6b53] hover:underline">{email}</a>}
+                            <p className="mt-1 max-w-[240px] text-[13px] leading-5 text-[#4f635b]">{order.address}</p>
+                          </td>
+                          <td className="px-4 py-4 text-[13px] leading-6 text-[#3d544b]">{order.deliveryLocation === "dhaka" ? "Inside Dhaka" : "Outside Dhaka"}<br />{order.quantity} cop{order.quantity > 1 ? "ies" : "y"}</td>
+                          <td className="px-4 py-4 font-display text-[16px] font-extrabold text-[#168568]">৳{order.total.toLocaleString("en-BD")}</td>
+                          <td className="px-4 py-4">
+                            <span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold ${statusClasses(order.status as StatusValue)}`}>{statusLabel(order.status)}</span>
+                            <select aria-label={`Status for ${order.orderId}`} value={order.status} disabled={isWorking} onChange={event => updateStatus.mutate({ orderId: order.orderId, status: event.target.value as StatusValue })} className={`mt-2.5 block ${selectClass}`}>{statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex items-center gap-1.5 text-[13px]">
+                              <span className={order.sheetSyncState === "synced" ? "text-[#168568]" : order.sheetSyncState === "failed" ? "text-[#b9382d]" : "text-[#b7791f]"}>{order.sheetSyncState === "synced" ? <CheckCircle2 className="h-4 w-4" /> : <Database className="h-4 w-4" />}</span>
+                              <span className="capitalize text-[#3d544b]">{order.sheetSyncState}</span>
+                            </div>
+                            {order.sheetSyncState === "failed" && <button type="button" onClick={() => retrySheet.mutate({ orderId: order.orderId })} className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-[#0f6b53] hover:underline"><RefreshCw className="h-3.5 w-3.5" /> Retry</button>}
+                          </td>
+                          <td className="px-4 py-4 text-[13px] text-[#4f635b]">{formatBangladeshDateTime(order.createdAt)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-              {visibleOrders.length === 0 && <div className="p-12 text-center text-sm text-[#71869C]">No orders have been placed yet.</div>}
+              {visibleOrders.length === 0 && (
+                <div className="flex flex-col items-center gap-3 p-12 text-center">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#ecf8f2] text-[#168568]"><ShoppingBag className="h-6 w-6" /></span>
+                  <p className="text-[15px] text-[#4f635b]">No orders have been placed yet.</p>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
     </DashboardLayout>
+  );
+}
+
+function AdminBrand() {
+  return (
+    <a href="/" className="flex w-fit items-center gap-2" aria-label="Curio storefront">
+      <img src="/images/logo.png" alt="" className="h-9 w-8 object-contain" />
+      <span className="font-display text-[24px] font-extrabold leading-none tracking-[-.04em] text-[#10322a]">Curio</span>
+      <span className="ml-1 rounded-full bg-[#ecf8f2] px-2.5 py-0.5 text-[12px] font-bold text-[#0f6b53]">Admin</span>
+    </a>
   );
 }

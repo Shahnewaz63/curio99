@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context.js";
 import { appRouter } from "./routers.js";
 
-const localDataDirectory = path.join(process.cwd(), ".curio-local-data");
+const localDataDirectory = process.env.CURIO_LOCAL_DATA_DIR ?? path.join(process.cwd(), ".curio-local-data-test");
 const priorSheetsDisabled = process.env.CURIO_DISABLE_SHEETS_SYNC;
 
 function adminContext(): TrpcContext {

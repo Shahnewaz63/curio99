@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TrpcContext } from "./_core/context.js";
 import { appRouter } from "./routers.js";
 
-const localDataDirectory = path.join(process.cwd(), ".curio-local-data");
+const localDataDirectory = process.env.CURIO_LOCAL_DATA_DIR ?? path.join(process.cwd(), ".curio-local-data-test");
 const originalDatabaseUrl = process.env.DATABASE_URL;
 const originalSheetsDisabled = process.env.CURIO_DISABLE_SHEETS_SYNC;
 const originalSheetsCredential = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
@@ -53,7 +53,7 @@ describe.sequential("local order API fallback", () => {
 
     expect(created.orderId).toMatch(/^CURIO-/);
     expect(created.phone).toBe("01700000000");
-    expect(tracked).toMatchObject({ orderId: created.orderId, total: 309, status: "confirmation_pending" });
+    expect(tracked).toMatchObject({ orderId: created.orderId, total: 359, status: "confirmation_pending" });
   });
 
   it("records an actionable failure when local Sheets credentials are malformed", async () => {

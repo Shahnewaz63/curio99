@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import type { InsertOrder, Order, OrderStatus, SheetSyncState } from "../drizzle/schema.js";
+import { INSIDE_DHAKA_CHARGE } from "./orderConstants.js";
 
 type StoredOrder = Omit<Order, "createdAt" | "updatedAt" | "sheetSyncedAt"> & {
   createdAt: string;
@@ -28,6 +29,8 @@ function serializeOrder(order: Order): StoredOrder {
 }
 
 function getDefaultFilePath() {
+  // Optional override (used by the test suite so it never touches real local orders)
+  if (process.env.CURIO_LOCAL_DATA_DIR) return path.join(process.env.CURIO_LOCAL_DATA_DIR, "orders.json");
   // Use OS temporary directory (/tmp) on Vercel to allow writes on serverless
   const baseDir = process.env.VERCEL || process.env.NODE_ENV === "production"
     ? os.tmpdir()
@@ -76,7 +79,7 @@ export function createLocalOrderStore(filePath = getDefaultFilePath()) {
         bkashNumber: values.bkashNumber ?? null,
         transactionId: values.transactionId ?? null,
         bookPrice: values.bookPrice,
-        deliveryCharge: values.deliveryCharge,
+        deliveryCharge: values.deliveryCharge ?? INSIDE_DHAKA_CHARGE,
         total: values.total,
         paymentStatus: values.paymentStatus,
         status: values.status ?? "confirmation_pending",

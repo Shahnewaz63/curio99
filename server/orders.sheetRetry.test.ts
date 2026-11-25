@@ -16,7 +16,7 @@ vi.mock("./googleSheets.js", () => ({
 
 const { appRouter } = await import("./routers.js");
 const { updateSheetSyncState } = await import("./db.js");
-const localDataDirectory = path.join(process.cwd(), ".curio-local-data");
+const localDataDirectory = process.env.CURIO_LOCAL_DATA_DIR ?? path.join(process.cwd(), ".curio-local-data-test");
 
 function adminContext(): TrpcContext {
   const now = new Date();

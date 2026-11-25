@@ -11,6 +11,7 @@ describe("route loading", () => {
     expect(source).toContain('lazy(() => import("./pages/OrderSuccess"))');
     expect(source).toContain('lazy(() => import("./pages/TrackOrder"))');
     expect(source).toContain('lazy(() => import("./pages/AdminOrders"))');
-    expect(source).toContain("Loading Curio…");
+    expect(source).toContain("Curio is loading…");
+    expect(source).toContain('<Route path="/admin" component={AdminOrders} />');
   });
 });
