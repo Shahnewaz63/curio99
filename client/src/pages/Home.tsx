@@ -217,15 +217,7 @@ function Hero() {
     <section id="top" className="hero-bg relative isolate overflow-hidden">
       <div className="container grid items-center gap-12 py-12 sm:py-16 lg:min-h-[min(calc(100vh-70px),820px)] lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:py-20">
         <div className="reveal order-2 text-center lg:order-1 lg:text-left">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#d6e8df] bg-white px-4 py-2 shadow-[0_6px_18px_rgba(16,50,42,.06)]">
-            <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-              <span className="absolute h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            <span className="text-[15px] text-[#3d544b]"><b className="font-extrabold text-[#10322a]">৫২</b> টি বই ইতিমধ্যে বিক্রি হয়েছে</span>
-          </div>
-
-          <h1 className="mt-6 font-display text-[48px] font-extrabold leading-[1.1] text-[#10322a] sm:text-[64px] lg:text-[76px]">
+          <h1 className="font-display text-[48px] font-extrabold leading-[1.1] text-[#10322a] sm:text-[64px] lg:text-[76px]">
             <span className="text-gradient">AI</span> সহজপাঠ
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-[18px] leading-8 text-[#3d544b] sm:text-[20px] lg:mx-0">

@@ -11,7 +11,7 @@ const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const TrackOrder = lazy(() => import("./pages/TrackOrder"));
 const AdminOrders = lazy(() => import("./pages/AdminOrders"));
 function RouteLoadingFallback() {
-  return <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#183b32]" aria-live="polite"><div className="flex flex-col items-center gap-4 text-center"><span className="h-9 w-9 animate-spin rounded-full border-2 border-[#168568]/25 border-t-[#168568]" /><p className="font-display text-[17px] font-bold text-[#168568]">কিউরিও লোড হচ্ছে…</p></div></main>;
+  return <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#183b32]" aria-live="polite"><div className="flex flex-col items-center gap-4 text-center"><span className="h-9 w-9 animate-spin rounded-full border-2 border-[#168568]/25 border-t-[#168568]" /><p className="font-display text-[17px] font-bold text-[#168568]">Curio is loading…</p></div></main>;
 }
 
 function Router() {
