@@ -95,6 +95,12 @@ body { font-size: 16px; line-height: 1.7; color: #10322a; text-rendering: optimi
 .chip { display: inline-flex; align-items: center; gap: .45rem; border-radius: 999px; border: 1px solid #d6e8df; background: #fff; padding: .45rem .95rem; font-size: 15px; font-weight: 600; color: #2c463d; }
 .card { background: #fff; border: 1px solid #e0eee7; border-radius: 1.25rem; box-shadow: 0 1px 2px rgba(16,50,42,.04), 0 18px 40px -18px rgba(16,50,42,.16); }
 .hero-bg { background: radial-gradient(1000px 500px at 85% 10%, rgba(72,201,161,.16), transparent 60%), radial-gradient(800px 420px at 0% 100%, rgba(22,133,104,.08), transparent 60%), linear-gradient(180deg, #ffffff 0%, #f7fcfa 100%); }
+@media (max-width: 639px) {
+    .btn-primary, .btn-ghost { font-size: 16px; padding: .8rem 1.25rem; }
+    .eyebrow { font-size: 13px; padding: .25rem .8rem; }
+    .chip { font-size: 13px; padding: .35rem .75rem; gap: .35rem; }
+    .card { border-radius: 1rem; }
+  }
 .text-gradient { background: linear-gradient(135deg, #168568 0%, #2fb58c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .field-shell { background: #fff; border: 2px solid #e0eee7; transition: border-color .2s ease, box-shadow .2s ease; }
 .field-shell:focus-within { border-color: #168568; box-shadow: 0 0 0 4px rgba(22,133,104,.12); }

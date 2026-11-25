@@ -111,8 +111,8 @@ function scrollToSection(id: string) {
 function Logo() {
   return (
     <span className="flex items-center gap-2" aria-label="Curio">
-      <img src={STORE_CONFIG.logoSrc} alt="" className="h-9 w-8 object-contain sm:h-10 sm:w-9" />
-      <span className="font-display text-[26px] font-extrabold leading-none tracking-[-.04em] text-[#10322a]">Curio</span>
+      <img src={STORE_CONFIG.logoSrc} alt="" className="h-8 w-7 object-contain sm:h-10 sm:w-9" />
+      <span className="font-display text-[22px] sm:text-[26px] font-extrabold leading-none tracking-[-.04em] text-[#10322a]">Curio</span>
     </span>
   );
 }
@@ -121,16 +121,16 @@ function SectionIntro({ label, title, কপি, center = false }: { label: stri
   return (
     <div className={`max-w-2xl ${center ? "mx-auto text-center" : ""}`}>
       <span className="eyebrow">{label}</span>
-      <h2 className="mt-4 font-display text-[30px] font-extrabold leading-[1.25] text-[#10322a] sm:text-[42px]">{title}</h2>
-      {কপি && <p className={`mt-4 text-[17px] leading-8 text-[#3d544b] ${center ? "mx-auto" : ""} max-w-xl`}>{কপি}</p>}
+      <h2 className="mt-3 font-display text-[24px] font-extrabold leading-[1.3] text-[#10322a] sm:mt-4 sm:text-[42px]">{title}</h2>
+      {কপি && <p className={`mt-3 text-[15px] leading-7 text-[#3d544b] sm:mt-4 sm:text-[17px] sm:leading-8 ${center ? "mx-auto" : ""} max-w-xl`}>{কপি}</p>}
     </div>
   );
 }
 
 function FieldLabel({ children, optional = false }: { children: React.ReactNode; optional?: boolean }) {
   return (
-    <label className="mb-2 block font-display text-[16px] font-bold text-[#10322a]">
-      {children} {optional && <span className="text-[14px] font-medium text-[#5a6e66]">(ঐচ্ছিক)</span>}
+    <label className="mb-1.5 block font-display text-[15px] font-bold text-[#10322a] sm:mb-2 sm:text-[16px]">
+      {children} {optional && <span className="text-[13px] font-medium text-[#5a6e66] sm:text-[14px]">(ঐচ্ছিক)</span>}
     </label>
   );
 }
@@ -141,7 +141,7 @@ function ErrorText({ message }: { message?: string }) {
 
 function BookCover({ small = false }: { small?: boolean }) {
   return (
-    <div className={`relative overflow-hidden bg-white ${small ? "w-[64px] aspect-[1413/2000] rounded-md shadow-[0_8px_20px_rgba(16,50,42,.18)]" : "w-[min(68vw,320px)] aspect-[1413/2000] rounded-[10px] shadow-[0_30px_60px_-12px_rgba(16,50,42,.35),0_12px_24px_-8px_rgba(16,50,42,.2)] sm:w-[340px]"}`}>
+    <div className={`relative overflow-hidden bg-white ${small ? "w-[64px] aspect-[1413/2000] rounded-md shadow-[0_8px_20px_rgba(16,50,42,.18)]" : "w-[min(50vw,210px)] aspect-[1413/2000] rounded-[10px] shadow-[0_30px_60px_-12px_rgba(16,50,42,.35),0_12px_24px_-8px_rgba(16,50,42,.2)] sm:w-[340px]"}`}>
       <img src={STORE_CONFIG.coverSrc} alt={`${STORE_CONFIG.bookName} by Shahnewaz Hossain`} className="absolute inset-0 h-full w-full object-cover" />
       {!small && <div className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/20 to-transparent" />}
     </div>
@@ -161,7 +161,7 @@ function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (op
   };
   return (
     <header className="sticky top-0 z-50 border-b border-[#d6e8df]/80 bg-white/90 backdrop-blur-xl">
-      <div className="container flex h-[70px] items-center justify-between gap-4">
+      <div className="container flex h-[60px] items-center sm:h-[70px] justify-between gap-4">
         <button onClick={() => scrollToSection("top")} aria-label="শুরুতে যান">
           <Logo />
         </button>
@@ -176,7 +176,7 @@ function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (op
           <button onClick={() => scrollToSection("order")} className="btn-primary hidden !px-5 !py-2.5 !text-[15px] sm:inline-flex">
             অর্ডার · {money(STORE_CONFIG.bookPrice)}
           </button>
-          <button className="rounded-full border border-[#d6e8df] p-2.5 text-[#10322a] transition hover:border-[#168568]/60 hover:text-[#168568] md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"} aria-expanded={menuOpen}>
+          <button className="rounded-full border border-[#d6e8df] p-2 text-[#10322a] transition hover:border-[#168568]/60 hover:text-[#168568] md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"} aria-expanded={menuOpen}>
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
@@ -184,7 +184,7 @@ function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (op
       {menuOpen && (
         <div className="border-t border-[#d6e8df] bg-white px-5 pb-4 pt-2 shadow-[0_16px_30px_rgba(16,50,42,.08)] md:hidden">
           {links.map((link) => (
-            <button key={link.id} onClick={() => go(link)} className="flex w-full items-center gap-3 border-b border-[#eef5f1] py-4 text-left font-display text-[17px] font-semibold text-[#10322a] last:border-0">
+            <button key={link.id} onClick={() => go(link)} className="flex w-full items-center gap-3 border-b border-[#eef5f1] py-3.5 text-left font-display text-[16px] font-semibold text-[#10322a] last:border-0">
               {link.label}<ArrowRight className="ml-auto h-4 w-4 text-[#168568]" />
             </button>
           ))}
@@ -215,33 +215,33 @@ function Hero() {
 
   return (
     <section id="top" className="hero-bg relative isolate overflow-hidden">
-      <div className="container grid items-center gap-12 py-12 sm:py-16 lg:min-h-[min(calc(100vh-70px),820px)] lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:py-20">
+      <div className="container grid items-center gap-7 py-8 sm:gap-12 sm:py-16 lg:min-h-[min(calc(100vh-70px),820px)] lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:py-20">
         <div className="reveal order-2 text-center lg:order-1 lg:text-left">
-          <h1 className="font-display text-[48px] font-extrabold leading-[1.1] text-[#10322a] sm:text-[64px] lg:text-[76px]">
+          <h1 className="font-display text-[38px] font-extrabold leading-[1.15] text-[#10322a] sm:text-[64px] lg:text-[76px]">
             <span className="text-gradient">AI</span> সহজপাঠ
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-[18px] leading-8 text-[#3d544b] sm:text-[20px] lg:mx-0">
+          <p className="mx-auto mt-3 max-w-xl text-[15px] leading-7 text-[#3d544b] sm:mt-5 sm:text-[20px] sm:leading-8 lg:mx-0">
             কৃত্রিম বুদ্ধিমত্তাকে সহজ বাংলায় বুঝুন, আর আপনার প্রতিদিনের জীবনকে সহজ করুন।
           </p>
 
-          <ul className="mt-7 flex flex-wrap justify-center gap-2.5 lg:justify-start">
+          <ul className="mt-5 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-2.5 lg:justify-start">
             {facts.map(({ icon: Icon, text }) => (
-              <li key={text} className="chip"><Icon className="h-4 w-4 text-[#168568]" />{text}</li>
+              <li key={text} className="chip"><Icon className="h-3.5 w-3.5 text-[#168568] sm:h-4 sm:w-4" />{text}</li>
             ))}
           </ul>
 
-          <div className="mt-8 flex items-end justify-center gap-3 lg:justify-start">
-            <span className="font-display text-[44px] font-extrabold leading-none text-[#10322a]">{money(STORE_CONFIG.bookPrice)}</span>
-            <span className="pb-1.5 text-[15px] font-medium text-[#4f635b]">প্রথম সংস্করণ</span>
+          <div className="mt-5 flex items-end justify-center gap-2.5 sm:mt-8 sm:gap-3 lg:justify-start">
+            <span className="font-display text-[34px] font-extrabold leading-none text-[#10322a] sm:text-[44px]">{money(STORE_CONFIG.bookPrice)}</span>
+            <span className="pb-1 text-[13px] font-medium text-[#4f635b] sm:pb-1.5 sm:text-[15px]">প্রথম সংস্করণ</span>
           </div>
 
-          <div className="mx-auto mt-8 flex w-full max-w-md flex-col gap-3 sm:flex-row lg:mx-0">
+          <div className="mx-auto mt-5 flex w-full max-w-md flex-col sm:mt-8 gap-3 sm:flex-row lg:mx-0">
             <button onClick={handleFillUpFormClick} className="btn-primary group flex-1">
               এখনই অর্ডার করুন
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </button>
           </div>
-          <a href="/track-order" className="mt-5 inline-flex items-center gap-2 text-[16px] font-semibold text-[#0f6b53] underline-offset-4 hover:underline">
+          <a href="/track-order" className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold text-[#0f6b53] sm:mt-5 sm:text-[16px] underline-offset-4 hover:underline">
             <PackageCheck className="h-5 w-5" /> আপনার অর্ডার ট্রাক করুন
           </a>
         </div>
@@ -274,13 +274,13 @@ function TrustStrip() {
   ] as const;
   return (
     <section className="border-y border-[#d6e8df] bg-[#f5fbf8]">
-      <div className="container grid grid-cols-2 gap-x-4 gap-y-6 py-8 lg:grid-cols-4">
+      <div className="container grid grid-cols-1 gap-3 py-6 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-6 sm:py-8 lg:grid-cols-4">
         {items.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#168568] shadow-[0_6px_16px_rgba(16,50,42,.08)]">{typeof Icon === "string" ? <img src={Icon} alt="bKash" className="h-6 w-6 object-contain" /> : <Icon className="h-6 w-6" />}</span>
+          <div key={title} className="flex items-center gap-3 text-left">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#168568] sm:h-12 sm:w-12 sm:rounded-2xl shadow-[0_6px_16px_rgba(16,50,42,.08)]">{typeof Icon === "string" ? <img src={Icon} alt="bKash" className="h-5 w-5 object-contain sm:h-6 sm:w-6" /> : <Icon className="h-5 w-5 sm:h-6 sm:w-6" />}</span>
             <span>
-              <span className="block font-display text-[16px] font-bold leading-6 text-[#10322a]">{title}</span>
-              <span className="block text-[14px] leading-6 text-[#4f635b]">{text}</span>
+              <span className="block font-display text-[15px] font-bold leading-6 text-[#10322a] sm:text-[16px]">{title}</span>
+              <span className="block text-[13px] leading-5 text-[#4f635b] sm:text-[14px] sm:leading-6">{text}</span>
             </span>
           </div>
         ))}
@@ -383,35 +383,35 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
     }
   }
 
-  const inputClass = "w-full bg-transparent px-4 py-3.5 text-[16px] text-[#10322a] placeholder:text-[#6d8078] focus:outline-none";
-  const optionClass = (active: boolean) => `flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition ${active ? "border-[#168568] bg-[#ecf8f2]" : "border-[#e0eee7] bg-white hover:border-[#b9dccb]"}`;
+  const inputClass = "w-full bg-transparent px-3.5 py-3 text-[16px] text-[#10322a] sm:px-4 sm:py-3.5 placeholder:text-[#6d8078] focus:outline-none";
+  const optionClass = (active: boolean) => `flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition sm:p-4 ${active ? "border-[#168568] bg-[#ecf8f2]" : "border-[#e0eee7] bg-white hover:border-[#b9dccb]"}`;
 
   return (
-    <form lang="bn" onSubmit={submit} className="order-bangla card p-5 sm:p-8">
-      <div className="mb-7 flex flex-wrap items-start justify-between gap-3">
+    <form lang="bn" onSubmit={submit} className="order-bangla card p-4 sm:p-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:mb-7 sm:items-start sm:gap-3">
         <div>
-          <p className="text-[15px] font-semibold text-[#168568]">আপনার তথ্য</p>
-          <h3 className="mt-1 font-display text-[26px] font-extrabold text-[#10322a] sm:text-[30px]">বইটি অর্ডার করুন</h3>
+          <p className="text-[13px] font-semibold text-[#168568] sm:text-[15px]">আপনার তথ্য</p>
+          <h3 className="mt-0.5 font-display text-[22px] font-extrabold text-[#10322a] sm:mt-1 sm:text-[30px]">বইটি অর্ডার করুন</h3>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecf8f2] px-3.5 py-1.5 text-[14px] font-semibold text-[#0f6b53]"><ShieldCheck className="h-4 w-4" /> নিরাপদ অর্ডার</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecf8f2] px-3 py-1 text-[13px] font-semibold sm:px-3.5 sm:py-1.5 sm:text-[14px] text-[#0f6b53]"><ShieldCheck className="h-4 w-4" /> নিরাপদ অর্ডার</span>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
         <div className="sm:col-span-2"><FieldLabel>আপনার নাম</FieldLabel><div className="field-shell rounded-xl"><input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} placeholder="নাম লিখুন" className={inputClass} aria-invalid={!!errors.fullName} /></div><ErrorText message={errors.fullName} /></div>
-        <div><FieldLabel>মোবাইল নম্বর</FieldLabel><div className="field-shell flex items-center rounded-xl pl-4"><span className="border-r border-[#d6e8df] pr-3 text-[16px] font-semibold text-[#3d544b]">+880</span><input type="tel" inputMode="tel" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="1XXXXXXXXX" className={inputClass} aria-invalid={!!errors.phone} /></div><ErrorText message={errors.phone} /></div>
+        <div><FieldLabel>মোবাইল নম্বর</FieldLabel><div className="field-shell flex items-center rounded-xl pl-4"><span className="border-r border-[#d6e8df] pr-2.5 text-[15px] font-semibold text-[#3d544b] sm:pr-3 sm:text-[16px]">+880</span><input type="tel" inputMode="tel" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="1XXXXXXXXX" className={inputClass} aria-invalid={!!errors.phone} /></div><ErrorText message={errors.phone} /></div>
         <div><FieldLabel optional>ইমেইল ঠিকানা</FieldLabel><div className="field-shell rounded-xl"><input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@example.com" className={inputClass} aria-invalid={!!errors.email} /></div><ErrorText message={errors.email} /></div>
         <div className="sm:col-span-2"><FieldLabel>সম্পূর্ণ ঠিকানা</FieldLabel><div className="field-shell rounded-xl"><textarea value={form.address} onChange={(e) => update("address", e.target.value)} placeholder="বাসা/বাড়ি, রোড, এলাকা ও শহরের নাম" rows={3} className={`${inputClass} resize-none leading-7`} aria-invalid={!!errors.address} /></div><ErrorText message={errors.address} /></div>
       </div>
 
-      <div className="mt-8 border-t border-[#e6f1ec] pt-7">
+      <div className="mt-6 border-t border-[#e6f1ec] pt-5 sm:mt-8 sm:pt-7">
         <FieldLabel>ডেলিভারির এলাকা</FieldLabel>
         <div className="grid gap-3 sm:grid-cols-2">
           {(["dhaka", "outside"] as DeliveryLocation[]).map((location) => (
             <label key={location} className={optionClass(form.location === location)}>
               <input type="radio" name="location" checked={form.location === location} onChange={() => update("location", location)} className="mt-1.5 h-4 w-4 accent-[#168568]" />
               <span className="flex-1">
-                <span className="block text-[17px] font-bold text-[#10322a]">{location === "dhaka" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে"}</span>
-                <span className="mt-0.5 block text-[15px] text-[#4f635b]">ডেলিভারি খরচ {money(location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge)}</span>
+                <span className="block text-[16px] font-bold text-[#10322a] sm:text-[17px]">{location === "dhaka" ? "ঢাকার ভেতরে" : "ঢাকার বাইরে"}</span>
+                <span className="mt-0.5 block text-[14px] text-[#4f635b] sm:text-[15px]">ডেলিভারি খরচ {money(location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge)}</span>
               </span>
               {form.location === location && <CheckCircle2 className="h-5 w-5 text-[#168568]" />}
             </label>
@@ -419,30 +419,30 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
         </div>
       </div>
 
-      <div className="mt-8 grid gap-6 border-t border-[#e6f1ec] pt-7 sm:grid-cols-[auto_1fr]">
+      <div className="mt-6 grid gap-5 border-t border-[#e6f1ec] pt-5 sm:mt-8 sm:gap-6 sm:pt-7 sm:grid-cols-[auto_1fr]">
         <div>
           <FieldLabel>কপির সংখ্যা</FieldLabel>
           <div className="inline-flex items-center rounded-xl border-2 border-[#e0eee7] bg-white">
-            <button type="button" onClick={() => update("quantity", Math.max(1, form.quantity - 1))} className="flex h-12 w-12 items-center justify-center text-[#3d544b] transition hover:text-[#168568]" aria-label="কপির সংখ্যা কমান"><Minus className="h-5 w-5" /></button>
+            <button type="button" onClick={() => update("quantity", Math.max(1, form.quantity - 1))} className="flex h-11 w-11 items-center justify-center text-[#3d544b] sm:h-12 sm:w-12 transition hover:text-[#168568]" aria-label="কপির সংখ্যা কমান"><Minus className="h-5 w-5" /></button>
             <span className="w-10 text-center font-display text-[20px] font-extrabold text-[#10322a]">{form.quantity}</span>
-            <button type="button" onClick={() => update("quantity", form.quantity + 1)} className="flex h-12 w-12 items-center justify-center text-[#3d544b] transition hover:text-[#168568]" aria-label="কপির সংখ্যা বাড়ান"><Plus className="h-5 w-5" /></button>
+            <button type="button" onClick={() => update("quantity", form.quantity + 1)} className="flex h-11 w-11 items-center justify-center text-[#3d544b] sm:h-12 sm:w-12 transition hover:text-[#168568]" aria-label="কপির সংখ্যা বাড়ান"><Plus className="h-5 w-5" /></button>
           </div>
         </div>
         <div><FieldLabel optional>বিশেষ নির্দেশনা</FieldLabel><div className="field-shell rounded-xl"><input value={form.note} onChange={(e) => update("note", e.target.value)} placeholder="ডেলিভারি সংক্রান্ত কিছু জানাতে চান?" className={inputClass} /></div></div>
       </div>
 
-      <div className="mt-8 border-t border-[#e6f1ec] pt-7">
+      <div className="mt-6 border-t border-[#e6f1ec] pt-5 sm:mt-8 sm:pt-7">
         <FieldLabel>পেমেন্টের পদ্ধতি</FieldLabel>
         <div className="grid gap-3 sm:grid-cols-2">
           {(["cod", "bkash"] as PaymentMethod[]).map((method) => (
             <label key={method} className={optionClass(form.payment === method)}>
               <input type="radio" name="payment" checked={form.payment === method} onChange={() => update("payment", method)} className="mt-1.5 h-4 w-4 accent-[#168568]" />
               <span className="flex-1">
-                <span className="flex items-center gap-2 text-[17px] font-bold text-[#10322a]">
+                <span className="flex items-center gap-2 text-[16px] font-bold text-[#10322a] sm:text-[17px]">
                   {method === "cod" ? <Truck className="h-5 w-5 text-[#168568]" /> : <img src="/images/bkash.png" alt="bKash" className="h-5 w-5 object-contain" />}
                   {method === "cod" ? "ক্যাশ অন ডেলিভারি" : "বিকাশ"}
                 </span>
-                <span className="mt-1 block text-[15px] leading-6 text-[#4f635b]">
+                <span className="mt-1 block text-[14px] leading-6 text-[#4f635b] sm:text-[15px]">
                   {method === "cod" ? "বই হাতে পেয়ে টাকা দিন।" : "সেন্ড মানি করে ট্রানজ্যাকশন আইডি দিন।"}
                 </span>
               </span>
@@ -456,9 +456,9 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-[0_4px_14px_rgba(226,19,110,.08)]">
               <div>
                 <p className="text-[14px] font-semibold text-[#4f635b]">এই নম্বরে সেন্ড মানি করুন</p>
-                <p className="mt-0.5 font-mono text-[22px] font-extrabold tracking-wide text-[#10322a]">{STORE_CONFIG.bkashNumber}</p>
+                <p className="mt-0.5 font-mono text-[19px] font-extrabold sm:text-[22px] tracking-wide text-[#10322a]">{STORE_CONFIG.bkashNumber}</p>
               </div>
-              <button type="button" onClick={handleCopyBkash} className="inline-flex items-center gap-1.5 rounded-full bg-[#e2136e] px-4 py-2.5 text-[15px] font-bold text-white transition hover:bg-[#c40f5f] active:scale-95">
+              <button type="button" onClick={handleCopyBkash} className="inline-flex items-center gap-1.5 rounded-full bg-[#e2136e] px-3.5 py-2 text-[14px] font-bold sm:px-4 sm:py-2.5 sm:text-[15px] text-white transition hover:bg-[#c40f5f] active:scale-95">
                 {copiedBkash ? <><Check className="h-4 w-4" strokeWidth={3} /> কপি হয়েছে</> : <><Copy className="h-4 w-4" /> নম্বর কপি করুন</>}
               </button>
             </div>
@@ -478,12 +478,12 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
         )}
       </div>
 
-      <div className="mt-8 border-t border-[#e6f1ec] pt-7">
-        <button type="submit" disabled={submitting} className="btn-primary group w-full !py-4 !text-[18px] disabled:cursor-wait disabled:opacity-70">
+      <div className="mt-6 border-t border-[#e6f1ec] pt-5 sm:mt-8 sm:pt-7">
+        <button type="submit" disabled={submitting} className="btn-primary group w-full whitespace-nowrap !py-3.5 !text-[16px] sm:!py-4 sm:!text-[18px] disabled:cursor-wait disabled:opacity-70">
           {submitting ? "অর্ডার দেওয়া হচ্ছে…" : `অর্ডার নিশ্চিত করুন · ${money(total)}`}
           {!submitting && <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />}
         </button>
-        <p className="mt-4 flex items-center justify-center gap-2 text-center text-[14px] leading-6 text-[#4f635b]"><ShieldCheck className="h-4 w-4 shrink-0 text-[#168568]" /> আপনার তথ্য শুধু ডেলিভারির কাজে ব্যবহার করা হবে।</p>
+        <p className="mt-3 flex items-start justify-center gap-2 text-left text-[13px] leading-5 text-[#4f635b] sm:mt-4 sm:items-center sm:text-[14px] sm:leading-6"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 sm:mt-0 text-[#168568]" /> আপনার তথ্য শুধু ডেলিভারির কাজে ব্যবহার করা হবে।</p>
       </div>
     </form>
   );
@@ -496,19 +496,19 @@ function OrderSummary({ order, draft }: { order: OrderRecord | null; draft: Form
   const delivery = order?.deliveryCharge ?? (location === "dhaka" ? STORE_CONFIG.insideDhakaCharge : STORE_CONFIG.outsideDhakaCharge);
   const subtotal = order?.bookPrice ? order.bookPrice * quantity : STORE_CONFIG.bookPrice * quantity;
   const total = order?.total ?? subtotal + delivery;
-  const row = "flex items-center justify-between text-[16px]";
+  const row = "flex items-center justify-between text-[15px] sm:text-[16px]";
   return (
     <aside lang="bn" className="order-bangla card h-fit overflow-hidden lg:sticky lg:top-24">
-      <div className="flex items-center justify-between border-b border-[#e6f1ec] bg-[#f5fbf8] px-5 py-4 sm:px-7">
-        <h3 className="font-display text-[20px] font-extrabold text-[#10322a]">অর্ডারের সারাংশ</h3>
+      <div className="flex items-center justify-between border-b border-[#e6f1ec] bg-[#f5fbf8] px-4 py-3.5 sm:px-7 sm:py-4">
+        <h3 className="font-display text-[18px] font-extrabold text-[#10322a] sm:text-[20px]">অর্ডারের সারাংশ</h3>
         <PackageCheck className="h-6 w-6 text-[#168568]" />
       </div>
-      <div className="space-y-6 p-5 sm:p-7">
+      <div className="space-y-5 p-4 sm:space-y-6 sm:p-7">
         <div className="flex gap-4">
           <BookCover small />
           <div className="min-w-0">
-            <p className="font-display text-[19px] font-extrabold text-[#10322a]">{STORE_CONFIG.bookName}</p>
-            <p className="mt-1 text-[15px] leading-6 text-[#4f635b]">প্রথম সংস্করণ · হার্ডকভার<br />১৪৯ পৃষ্ঠা</p>
+            <p className="font-display text-[17px] font-extrabold text-[#10322a] sm:text-[19px]">{STORE_CONFIG.bookName}</p>
+            <p className="mt-1 text-[14px] leading-6 text-[#4f635b] sm:text-[15px]">প্রথম সংস্করণ · হার্ডকভার<br />১৪৯ পৃষ্ঠা</p>
             <p className="mt-2 font-display text-[18px] font-extrabold text-[#168568]">{money(STORE_CONFIG.bookPrice)}</p>
           </div>
         </div>
@@ -517,14 +517,14 @@ function OrderSummary({ order, draft }: { order: OrderRecord | null; draft: Form
           <div className={row}><span className="text-[#4f635b]">বইয়ের দাম</span><span className="font-semibold text-[#10322a]">{money(subtotal)}</span></div>
           <div className={row}><span className="text-[#4f635b]">ডেলিভারি ({location === "dhaka" ? "ঢাকা" : "ঢাকার বাইরে"})</span><span className="font-semibold text-[#10322a]">{money(delivery)}</span></div>
         </div>
-        <div className="rounded-xl bg-[#10322a] p-5 text-white">
+        <div className="rounded-xl bg-[#10322a] p-4 text-white sm:p-5">
           <div className="flex items-end justify-between">
             <span className="text-[16px] font-semibold text-white/85">সর্বমোট</span>
-            <span className="font-display text-[34px] font-extrabold leading-none">{money(total)}</span>
+            <span className="font-display text-[28px] font-extrabold leading-none sm:text-[34px]">{money(total)}</span>
           </div>
           <p className="mt-2 text-right text-[14px] text-[#9ee6cb]">{payment === "bkash" ? "বিকাশে পেমেন্ট" : "ক্যাশ অন ডেলিভারি"}</p>
         </div>
-        <div className="flex gap-3 rounded-xl bg-[#f5fbf8] p-4 text-[15px] leading-6 text-[#3d544b]"><CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-[#168568]" /> প্রতিটি অর্ডারেই ডেলিভারি ট্র্যাক করার সুবিধা আছে।</div>
+        <div className="flex gap-3 rounded-xl bg-[#f5fbf8] p-3.5 text-[14px] leading-6 text-[#3d544b] sm:p-4 sm:text-[15px]"><CircleHelp className="mt-0.5 h-5 w-5 shrink-0 text-[#168568]" /> প্রতিটি অর্ডারেই ডেলিভারি ট্র্যাক করার সুবিধা আছে।</div>
       </div>
     </aside>
   );
@@ -558,22 +558,22 @@ function Confirmation({ order }: { order: OrderRecord }) {
 
 function About() {
   return (
-    <section id="about" className="scroll-mt-20 py-20 sm:py-28">
+    <section id="about" className="scroll-mt-20 py-12 sm:py-28">
       <div className="container">
         <SectionIntro center label="আমাদের সম্পর্কে" title="বাংলাদেশের অগ্রগতির স্বার্থে" কপি="প্রতিদিনের জীবনকে আরও সহজ করতেই আমাদের এই উদ্যোগ।" />
-        <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
+        <div className="mx-auto mt-7 grid max-w-5xl gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2">
           {STORE_CONFIG.authors.map((author) => (
-            <article key={author.name} className="card group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-12px_rgba(16,50,42,.2)] sm:p-8">
-              <div className="flex items-center gap-5">
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full ring-4 ring-[#ecf8f2]">
+            <article key={author.name} className="card group p-5 transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-12px_rgba(16,50,42,.2)] sm:p-8">
+              <div className="flex items-center gap-4 sm:gap-5">
+                <div className="h-16 w-16 shrink-0 sm:h-20 sm:w-20 overflow-hidden rounded-full ring-4 ring-[#ecf8f2]">
                   <img src={author.portraitSrc} alt={`Portrait of ${author.name}`} className="h-full w-full object-cover object-center" />
                 </div>
                 <div>
-                  <h3 className="font-display text-[22px] font-extrabold text-[#10322a]">{author.name}</h3>
-                  <span className="mt-1.5 inline-block rounded-full bg-[#ecf8f2] px-3 py-1 text-[14px] font-semibold text-[#0f6b53]">{author.role}</span>
+                  <h3 className="font-display text-[19px] font-extrabold leading-tight text-[#10322a] sm:text-[22px]">{author.name}</h3>
+                  <span className="mt-1.5 inline-block rounded-full bg-[#ecf8f2] px-3 py-0.5 text-[13px] sm:py-1 sm:text-[14px] font-semibold text-[#0f6b53]">{author.role}</span>
                 </div>
               </div>
-              <p className="mt-6 text-[16px] leading-8 text-[#3d544b]">{author.bio}</p>
+              <p className="mt-4 text-[15px] leading-7 text-[#3d544b] sm:mt-6 sm:text-[16px] sm:leading-8">{author.bio}</p>
             </article>
           ))}
         </div>
@@ -583,11 +583,11 @@ function About() {
 }
 
 function Footer() {
-  const link = "w-fit text-[16px] text-[#c9e6da] transition hover:text-white";
+  const link = "w-fit text-[15px] sm:text-[16px] text-[#c9e6da] transition hover:text-white";
   return (
-    <footer className="bg-[#0d2a23] pb-24 pt-14 sm:pb-8 text-white">
+    <footer className="bg-[#0d2a23] pb-24 pt-10 text-white sm:pb-8 sm:pt-14">
       <div className="container">
-        <div className="grid gap-10 md:grid-cols-[1.3fr_.8fr_1fr] md:gap-14">
+        <div className="grid gap-8 md:grid-cols-[1.3fr_.8fr_1fr] md:gap-14">
           <div>
             <div className="flex items-center gap-2">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_4px_14px_rgba(0,0,0,.25)]">
@@ -623,7 +623,7 @@ function Footer() {
             </div>
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-[14px] text-[#9fbfb2] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-1 border-t border-white/10 pt-5 text-[13px] sm:mt-12 sm:gap-2 sm:pt-6 sm:text-[14px] text-[#9fbfb2] sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 Curio All Rights Reserved</span>
           <span>Developed by Shahnewaz</span>
         </div>
@@ -654,10 +654,10 @@ export default function Home() {
       <main>
         <Hero />
         <TrustStrip />
-        <section id="order" lang="bn" className="scroll-mt-20 py-20 sm:py-28">
+        <section id="order" lang="bn" className="scroll-mt-20 py-12 sm:py-28">
           <div className="container">
             <SectionIntro label="বইটি অর্ডার করুন" title="সারা বাংলাদেশে নিশ্চিত ডেলিভারি।" কপি={`প্রথম সংস্করণের দাম ${money(STORE_CONFIG.bookPrice)}। অর্ডারের পর আনুমানিক ৪–৭ দিনের মধ্যে বই পৌঁছে যাবে।`} />
-            <div className="mt-12 grid items-start gap-6 lg:grid-cols-[1.25fr_.75fr] lg:gap-8">
+            <div className="mt-7 grid items-start gap-5 sm:mt-12 sm:gap-6 lg:grid-cols-[1.25fr_.75fr] lg:gap-8">
               {lastOrder ? <Confirmation order={lastOrder} /> : <OrderForm onOrder={setLastঅর্ডার} onDraftChange={setDraftForm} />}
               <OrderSummary order={lastOrder} draft={draftForm} />
             </div>
@@ -667,7 +667,7 @@ export default function Home() {
       </main>
       <Footer />
       {!lastOrder && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d6e8df] bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(16,50,42,.08)] backdrop-blur sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#d6e8df] bg-white/95 px-4 py-2.5 shadow-[0_-8px_24px_rgba(16,50,42,.08)] backdrop-blur sm:hidden">
           <button onClick={() => scrollToSection("order")} className="btn-primary w-full">
             অর্ডার করুন · {money(STORE_CONFIG.bookPrice)} <ArrowRight className="h-5 w-5" />
           </button>
