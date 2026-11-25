@@ -207,12 +207,6 @@ function Hero() {
     scrollToSection("order");
   };
 
-  const facts = [
-    { icon: BookOpen, text: "১৪৯ পৃষ্ঠা" },
-    { icon: Truck, text: "সারা দেশে ডেলিভারি" },
-    { icon: ShieldCheck, text: "ক্যাশ অন ডেলিভারি" },
-  ];
-
   return (
     <section id="top" className="hero-bg relative isolate overflow-hidden">
       <div className="container grid items-center gap-7 py-8 sm:gap-12 sm:py-16 lg:min-h-[min(calc(100vh-70px),820px)] lg:grid-cols-[1.05fr_.95fr] lg:gap-10 lg:py-20">
@@ -224,12 +218,6 @@ function Hero() {
             কৃত্রিম বুদ্ধিমত্তাকে সহজ বাংলায় বুঝুন, আর আপনার প্রতিদিনের জীবনকে সহজ করুন।
           </p>
 
-          <ul className="mt-5 flex flex-wrap justify-center gap-2 sm:mt-7 sm:gap-2.5 lg:justify-start">
-            {facts.map(({ icon: Icon, text }) => (
-              <li key={text} className="chip"><Icon className="h-3.5 w-3.5 text-[#168568] sm:h-4 sm:w-4" />{text}</li>
-            ))}
-          </ul>
-
           <div className="mt-5 flex items-end justify-center gap-2.5 sm:mt-8 sm:gap-3 lg:justify-start">
             <span className="font-display text-[34px] font-extrabold leading-none text-[#10322a] sm:text-[44px]">{money(STORE_CONFIG.bookPrice)}</span>
             <span className="pb-1 text-[13px] font-medium text-[#4f635b] sm:pb-1.5 sm:text-[15px]">প্রথম সংস্করণ</span>
@@ -240,6 +228,9 @@ function Hero() {
               এখনই অর্ডার করুন
               <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
             </button>
+            <a href="https://drive.google.com/file/d/1wUlCiOLlR9JFlsmRrN2ADoBjhl1cPSNK/view?usp=sharing" target="_blank" rel="noreferrer" className="btn-ghost flex-1">
+              <BookOpen className="h-5 w-5 text-[#168568]" /> পড়ে দেখুন
+            </a>
           </div>
           <a href="/track-order" className="mt-4 inline-flex items-center gap-2 text-[14px] font-semibold text-[#0f6b53] sm:mt-5 sm:text-[16px] underline-offset-4 hover:underline">
             <PackageCheck className="h-5 w-5" /> আপনার অর্ডার ট্রাক করুন
