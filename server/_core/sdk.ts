@@ -200,10 +200,8 @@ class SDKServer {
   async verifySession(
     cookieValue: string | undefined | null
   ): Promise<{ openId: string; appId: string; name: string } | null> {
-    if (!cookieValue) {
-      console.warn("[Auth] Missing session cookie");
-      return null;
-    }
+    // Anonymous visitors (every customer) have no session; that is normal, not a warning.
+    if (!cookieValue) return null;
 
     try {
       const secretKey = this.getSessionSecret();

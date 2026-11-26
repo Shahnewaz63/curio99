@@ -10,7 +10,20 @@ import App from "./App";
 import { startLogin } from "./const";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Avoid surprise refetches (and spinners) every time a customer switches tabs or apps.
+      refetchOnWindowFocus: false,
+      staleTime: 15_000,
+      retry: 1,
+    },
+    mutations: {
+      // Never auto-retry mutations: retrying an order could create a duplicate.
+      retry: false,
+    },
+  },
+});
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;

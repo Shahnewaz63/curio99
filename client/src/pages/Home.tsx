@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -281,6 +281,8 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  // A ref blocks a second tap synchronously; state alone updates too late to stop a double order.
+  const submittingRef = useRef(false);
   const [copiedBkash, setCopiedBkash] = useState(false);
   const createঅর্ডার = trpc.orders.create.useMutation();
 
@@ -315,10 +317,12 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (submittingRef.current) return;
     if (!validate()) {
       toast.error("কিছু তথ্য ঠিক করে দিন।", { description: "অর্ডার দেওয়ার আগে চিহ্নিত ঘরগুলো দেখে নিন।" });
       return;
     }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const created = await createঅর্ডার.mutateAsync({
@@ -369,6 +373,7 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
     } catch {
       toast.error("আপনার অর্ডারটি সম্পন্ন করা যায়নি।", { description: "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।" });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

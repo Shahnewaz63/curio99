@@ -14,8 +14,10 @@ import { serveStatic, setupVite } from "./vite.js";
 export const app = express();
 
 // Configure body parser
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
+// Orders are a few hundred bytes; a small limit rejects abusive payloads before parsing them.
+app.disable("x-powered-by");
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ limit: "1mb", extended: true }));
 
 registerStorageProxy(app);
 

@@ -1,18 +1,23 @@
-import { nanoid } from "nanoid";
+import { customAlphabet } from "nanoid";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import crypto from "crypto";
 import { COOKIE_NAME } from "../shared/const.js";
 import { orderStatuses } from "../drizzle/schema.js";
-import { createOrder, deleteOrderById, getOrderById, isLocalOrderStoreEnabled, listOrders, updateOrderStatus, updateOrdersStatus, updateSheetSyncState } from "./db.js";
+import type { Order } from "../drizzle/schema.js";
+import { createOrder, deleteOrderById, deleteOrdersByIds, getOrderById, getOrderForTracking, getOrdersByIds, listOrders, updateOrderStatus, updateOrdersStatus, updateSheetSyncStates } from "./db.js";
 import { getSessionCookieOptions } from "./_core/cookies.js";
 import { CREDENTIAL_ADMIN_OPEN_ID, CREDENTIAL_ADMIN_SESSION_MS, isCredentialAdminConfigured, verifyCredentialAdminLogin } from "./adminCredentials.js";
 import { sdk } from "./_core/sdk.js";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc.js";
-import { deleteOrderFromGoogleSheet, getGoogleSheetsSyncStatus, hasGoogleSheetsConfigurationAttempt, isGoogleSheetsSyncEnabled, syncOrderToGoogleSheet, verifyGoogleSheetsConnection } from "./googleSheets.js";
+import { deleteOrderFromGoogleSheet, deleteOrdersFromGoogleSheet, getGoogleSheetsSyncStatus, hasGoogleSheetsConfigurationAttempt, isGoogleSheetsSyncEnabled, syncOrderToGoogleSheet, syncOrdersToGoogleSheet, verifyGoogleSheetsConnection } from "./googleSheets.js";
 import { calculateOrderTotals, statusLabel } from "./orderConstants.js";
 import { systemRouter } from "./_core/systemRouter.js";
-import { sendOrderPlacedEmail, sendOrderDeliveredEmail } from "./mailer.js";
+import { PLACEHOLDER_CUSTOMER_EMAIL, sendOrderPlacedEmail, sendOrderDeliveredEmail } from "./mailer.js";
+import { runInBackground } from "./background.js";
+
+// Unambiguous characters only (no 0/O, 1/I/L), so customers can read the ID back over the phone.
+const newOrderCode = customAlphabet("23456789ABCDEFGHJKMNPQRSTUVWXYZ", 8);
 
 // Helper function to SHA-256 hash sensitive user data for Meta CAPI
 function hashSHA256(value: string): string {
@@ -44,7 +49,7 @@ async function sendMetaCapiPurchaseEvent(order: {
         action_source: "website",
         user_data: {
           ph: [hashSHA256(order.phone)],
-          em: order.email && order.email !== "customer@curio.bd" ? [hashSHA256(order.email)] : undefined,
+          em: order.email && order.email !== PLACEHOLDER_CUSTOMER_EMAIL ? [hashSHA256(order.email)] : undefined,
           fn: order.fullName ? [hashSHA256(order.fullName.split(" ")[0])] : undefined,
         },
         custom_data: {
@@ -64,10 +69,11 @@ async function sendMetaCapiPurchaseEvent(order: {
   }
 
   try {
-    const res = await fetch(`https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${accessToken}`, {
+    const res = await fetch(`https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!res.ok) {
@@ -93,7 +99,7 @@ export const orderInput = z.object({
     .optional()
     .or(z.literal(""))
     .transform((val) => {
-      if (!val || !val.includes("@")) return "customer@curio.bd";
+      if (!val || !val.includes("@")) return PLACEHOLDER_CUSTOMER_EMAIL;
       return val;
     }),
   address: z.string().trim().min(2, "Address is required"),
@@ -163,43 +169,67 @@ function credentialLoginIsRateLimited(key: string) {
   return record.attempts >= MAX_CREDENTIAL_ATTEMPTS;
 }
 
-async function mirrorOrder(orderId: string) {
+function sheetErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message.slice(0, 1500) : "Unknown Sheets synchronization error.";
+}
+
+/** Mirrors orders to Google Sheets with one sheet read/write and one database update for the whole batch. */
+async function mirrorOrders(orderList: Order[]) {
+  if (orderList.length === 0) return;
+  const orderIds = orderList.map(order => order.orderId);
   const sheetsStatus = getGoogleSheetsSyncStatus();
-  if (isLocalOrderStoreEnabled() && !sheetsStatus.enabled) {
+  if (!sheetsStatus.enabled) {
     if (hasGoogleSheetsConfigurationAttempt()) {
-      await updateSheetSyncState(orderId, "failed", sheetsStatus.message ?? "Google Sheets sync is not configured.");
+      await updateSheetSyncStates(orderIds, "failed", sheetsStatus.message ?? "Google Sheets sync is not configured.");
     }
     return;
   }
 
-  const order = await getOrderById(orderId);
-  if (!order) return;
   try {
-    await syncOrderToGoogleSheet(order);
-    await updateSheetSyncState(orderId, "synced");
+    if (orderList.length === 1) await syncOrderToGoogleSheet(orderList[0]);
+    else await syncOrdersToGoogleSheet(orderList);
+    await updateSheetSyncStates(orderIds, "synced");
   } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 1500) : "Unknown Sheets synchronization error.";
-    console.error(`[Sheets] Failed to sync ${orderId}`, error);
-    await updateSheetSyncState(orderId, "failed", message);
+    console.error(`[Sheets] Failed to sync ${orderIds.join(", ")}`, error);
+    await updateSheetSyncStates(orderIds, "failed", sheetErrorMessage(error));
   }
 }
 
-async function deleteOrderWithSheet(orderId: string) {
-  const order = await getOrderById(orderId);
-  if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+async function mirrorOrder(order: Order) {
+  await mirrorOrders([order]);
+}
 
-  let sheetRowRemoved = false;
+function deliveredEmailFor(order: Order) {
+  return () => sendOrderDeliveredEmail({
+    orderId: order.orderId,
+    trackingId: order.orderId,
+    customerName: order.fullName,
+    customerEmail: order.email,
+    phone: order.phone,
+    shippingAddress: order.address,
+  });
+}
 
+async function deleteOrdersWithSheet(orderIds: string[]) {
+  const existing = await getOrdersByIds(orderIds);
+  if (existing.length !== orderIds.length) throw new TRPCError({ code: "NOT_FOUND", message: orderIds.length === 1 ? "Order not found." : "One or more selected orders no longer exist." });
+
+  let sheetRowsRemoved: string[] = [];
   if (isGoogleSheetsSyncEnabled()) {
     try {
-      sheetRowRemoved = await deleteOrderFromGoogleSheet(order.orderId);
+      if (orderIds.length === 1) {
+        sheetRowsRemoved = (await deleteOrderFromGoogleSheet(orderIds[0])) ? [orderIds[0]] : [];
+      } else {
+        sheetRowsRemoved = await deleteOrdersFromGoogleSheet(orderIds);
+      }
     } catch (error) {
-      console.warn(`[Sheets] Could not remove row for ${order.orderId} from sheet:`, error);
+      console.warn(`[Sheets] Could not remove rows for ${orderIds.join(", ")} from sheet:`, error);
     }
   }
 
-  await deleteOrderById(order.orderId);
-  return { orderId: order.orderId, sheetRowRemoved };
+  if (orderIds.length === 1) await deleteOrderById(orderIds[0]);
+  else await deleteOrdersByIds(orderIds);
+  return { orderIds, sheetRowsRemoved };
 }
 
 export const appRouter = router({
@@ -227,11 +257,14 @@ export const appRouter = router({
   orders: router({
     create: publicProcedure.input(orderInput).mutation(async ({ input }) => {
       const { bookPrice, deliveryCharge, total } = calculateOrderTotals(input.location, input.quantity);
+      // A broken Sheets setup is known without any network call: record it in the same insert.
+      const sheetsStatus = getGoogleSheetsSyncStatus();
+      const sheetsMisconfigured = !sheetsStatus.enabled && hasGoogleSheetsConfigurationAttempt();
       const order = await createOrder({
-        orderId: `CURIO-${nanoid(8).toUpperCase()}`,
+        orderId: `CURIO-${newOrderCode()}`,
         fullName: input.fullName,
         phone: normalizeBangladeshPhone(input.phone),
-        email: input.email || "customer@curio.bd",
+        email: input.email || PLACEHOLDER_CUSTOMER_EMAIL,
         address: input.address,
         deliveryLocation: input.location,
         quantity: input.quantity,
@@ -244,15 +277,13 @@ export const appRouter = router({
         total,
         paymentStatus: input.payment === "cod" ? "Payment on delivery" : "Awaiting verification",
         status: "confirmation_pending",
+        ...(sheetsMisconfigured ? { sheetSyncState: "failed" as const, sheetSyncError: sheetsStatus.message ?? "Google Sheets sync is not configured." } : {}),
       });
 
-      // Background non-blocking Google Sheets synchronization
-      mirrorOrder(order.orderId).catch((err) => {
-        console.error(`[Background Sheets Sync Error] ${order.orderId}:`, err);
-      });
-
-      // Background non-blocking email delivery
-      sendOrderPlacedEmail({
+      // The customer gets the response as soon as the order row exists. Sheets, email and
+      // Meta CAPI run afterwards; waitUntil keeps the serverless function alive for them.
+      if (sheetsStatus.enabled) runInBackground(`Sheets sync ${order.orderId}`, () => mirrorOrder(order));
+      runInBackground(`Order email ${order.orderId}`, () => sendOrderPlacedEmail({
         orderId: order.orderId,
         trackingId: order.orderId,
         customerName: order.fullName,
@@ -260,27 +291,21 @@ export const appRouter = router({
         phone: order.phone,
         shippingAddress: order.address,
         totalAmount: order.total,
-      }).catch((err) => {
-        console.error(`[Background Mailer Error] ${order.orderId}:`, err);
-      });
-
-      // Background non-blocking Meta Conversions API (CAPI) event
-      sendMetaCapiPurchaseEvent({
+      }));
+      runInBackground(`Meta CAPI ${order.orderId}`, () => sendMetaCapiPurchaseEvent({
         orderId: order.orderId,
         phone: order.phone,
         email: order.email,
         fullName: order.fullName,
         quantity: order.quantity,
         total: order.total,
-      }).catch((err) => {
-        console.error(`[Background Meta CAPI Error] ${order.orderId}:`, err);
-      });
+      }));
 
-      const fetchedOrder = await getOrderById(order.orderId);
-      return fetchedOrder ?? order;
+      return order;
     }),
     track: publicProcedure.input(z.object({ orderId: z.string().trim().min(4).max(32), phone: z.string().trim().min(8).max(32) })).query(async ({ input }) => {
-      const order = await getOrderById(input.orderId.toUpperCase());
+      const orderId = input.orderId.replace(/^#/, "").replace(/\s+/g, "").toUpperCase();
+      const order = await getOrderForTracking(orderId);
       if (!order || normalizeBangladeshPhone(order.phone) !== normalizeBangladeshPhone(input.phone)) return null;
       return {
         orderId: order.orderId,
@@ -302,60 +327,55 @@ export const appRouter = router({
       return { connected: true } as const;
     }),
     adminUpdateStatus: adminProcedure.input(z.object({ orderId: z.string().trim().min(4).max(32), status: z.enum(orderStatuses) })).mutation(async ({ input }) => {
-      const previousOrder = await getOrderById(input.orderId);
-      const updated = await updateOrderStatus(input.orderId, input.status);
-      
-      mirrorOrder(updated.orderId).catch((err) => console.error(`[Sheets Error] ${updated.orderId}:`, err));
+      const orderId = input.orderId.toUpperCase();
+      const previousOrder = await getOrderById(orderId);
+      if (!previousOrder) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+      const updated = await updateOrderStatus(orderId, input.status);
 
-      if (input.status === "delivered" && previousOrder?.status !== "delivered") {
-        sendOrderDeliveredEmail({
-          orderId: updated.orderId,
-          trackingId: updated.orderId,
-          customerName: updated.fullName,
-          customerEmail: updated.email,
-          phone: updated.phone,
-          shippingAddress: updated.address,
-        }).catch((err) => console.error(`[Mailer Error] ${updated.orderId}:`, err));
+      runInBackground(`Sheets sync ${updated.orderId}`, () => mirrorOrder(updated));
+      if (input.status === "delivered" && previousOrder.status !== "delivered") {
+        runInBackground(`Delivered email ${updated.orderId}`, deliveredEmailFor(updated));
       }
 
-      return (await getOrderById(updated.orderId))!;
+      return updated;
     }),
     adminBulkUpdateStatus: adminProcedure.input(z.object({ orderIds: z.array(z.string().trim().min(4).max(32)).min(1).max(100), status: z.enum(orderStatuses) })).mutation(async ({ input }) => {
       const orderIds = Array.from(new Set(input.orderIds.map(orderId => orderId.toUpperCase())));
-      const existing = await Promise.all(orderIds.map(getOrderById));
-      if (existing.some(order => !order)) throw new TRPCError({ code: "NOT_FOUND", message: "One or more selected orders no longer exist." });
-      
+      const existing = await getOrdersByIds(orderIds);
+      if (existing.length !== orderIds.length) throw new TRPCError({ code: "NOT_FOUND", message: "One or more selected orders no longer exist." });
+      const previousStatus = new Map(existing.map(order => [order.orderId, order.status]));
+
       const updated = await updateOrdersStatus(orderIds, input.status);
 
-      for (const order of updated) {
-        mirrorOrder(order.orderId).catch((err) => console.error(`[Sheets Error] ${order.orderId}:`, err));
-
-        const previousOrder = existing.find(e => e?.orderId === order.orderId);
-        if (input.status === "delivered" && previousOrder?.status !== "delivered") {
-          sendOrderDeliveredEmail({
-            orderId: order.orderId,
-            trackingId: order.orderId,
-            customerName: order.fullName,
-            customerEmail: order.email,
-            phone: order.phone,
-            shippingAddress: order.address,
-          }).catch((err) => console.error(`[Mailer Error] ${order.orderId}:`, err));
+      runInBackground(`Sheets sync ${orderIds.length} orders`, () => mirrorOrders(updated));
+      if (input.status === "delivered") {
+        for (const order of updated) {
+          if (previousStatus.get(order.orderId) !== "delivered") {
+            runInBackground(`Delivered email ${order.orderId}`, deliveredEmailFor(order));
+          }
         }
       }
-      return Promise.all(orderIds.map(orderId => getOrderById(orderId)));
+
+      const byId = new Map(updated.map(order => [order.orderId, order]));
+      return orderIds.map(orderId => byId.get(orderId));
     }),
     adminRetrySheetSync: adminProcedure.input(z.object({ orderId: z.string().trim().min(4).max(32) })).mutation(async ({ input }) => {
-      await mirrorOrder(input.orderId);
-      const order = (await getOrderById(input.orderId))!;
+      const orderId = input.orderId.toUpperCase();
+      const existing = await getOrderById(orderId);
+      if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+      await mirrorOrder(existing);
+      const order = (await getOrderById(orderId))!;
       if (order.sheetSyncState === "failed") throw new TRPCError({ code: "BAD_REQUEST", message: order.sheetSyncError ?? "Google Sheets sync failed." });
       return order;
     }),
-    adminDeleteOrder: adminProcedure.input(z.object({ orderId: z.string().trim().min(4).max(32) })).mutation(async ({ input }) => deleteOrderWithSheet(input.orderId.toUpperCase())),
+    adminDeleteOrder: adminProcedure.input(z.object({ orderId: z.string().trim().min(4).max(32) })).mutation(async ({ input }) => {
+      const { orderIds, sheetRowsRemoved } = await deleteOrdersWithSheet([input.orderId.toUpperCase()]);
+      return { orderId: orderIds[0], sheetRowRemoved: sheetRowsRemoved.length > 0 };
+    }),
     adminBulkDeleteOrders: adminProcedure.input(z.object({ orderIds: z.array(z.string().trim().min(4).max(32)).min(1).max(100) })).mutation(async ({ input }) => {
       const orderIds = Array.from(new Set(input.orderIds.map(orderId => orderId.toUpperCase())));
-      const deleted = [] as Array<{ orderId: string; sheetRowRemoved: boolean }>;
-      for (const orderId of orderIds) deleted.push(await deleteOrderWithSheet(orderId));
-      return { deletedOrderIds: deleted.map(order => order.orderId), sheetRowsRemoved: deleted.filter(order => order.sheetRowRemoved).length };
+      const { sheetRowsRemoved } = await deleteOrdersWithSheet(orderIds);
+      return { deletedOrderIds: orderIds, sheetRowsRemoved: sheetRowsRemoved.length };
     }),
   }),
 });

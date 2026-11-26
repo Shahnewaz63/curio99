@@ -10,6 +10,10 @@ function bn(value: number) {
   return value.toLocaleString("bn-BD");
 }
 
+function normalizeOrderId(orderId: string) {
+  return orderId.trim().replace(/^#/, "").replace(/\s+/g, "").toUpperCase();
+}
+
 function getInitialTrackingData(): SuccessData | null {
   // 1. Check URL query parameters (e.g., from email links)
   if (typeof window !== "undefined") {
@@ -17,7 +21,7 @@ function getInitialTrackingData(): SuccessData | null {
     const urlঅর্ডারId = params.get("orderId");
     const urlPhone = params.get("phone");
     if (urlঅর্ডারId && urlPhone) {
-      return { orderId: urlঅর্ডারId.trim(), phone: urlPhone.replace(/[\s-]/g, "") };
+      return { orderId: normalizeOrderId(urlঅর্ডারId), phone: urlPhone.replace(/[\s-]/g, "") };
     }
   }
 
@@ -31,18 +35,22 @@ function getInitialTrackingData(): SuccessData | null {
 }
 
 export default function TrackOrder() {
-  const initialData = getInitialTrackingData();
+  // Read the URL / session storage once, not on every render.
+  const [initialData] = useState(getInitialTrackingData);
   const [orderId, setঅর্ডারId] = useState(initialData?.orderId ?? "");
   const [phone, setPhone] = useState(initialData?.phone ?? "");
   const [search, setSearch] = useState<{ orderId: string; phone: string } | null>(
     initialData ? { orderId: initialData.orderId, phone: initialData.phone } : null
   );
 
-  const tracking = trpc.orders.track.useQuery(search!, { enabled: Boolean(search), retry: 1 });
+  const tracking = trpc.orders.track.useQuery(search ?? { orderId: "", phone: "" }, { enabled: Boolean(search), retry: 1, staleTime: 30_000 });
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    setSearch({ orderId: orderId.trim().replace(/^#/, ""), phone: phone.replace(/[\s-]/g, "") });
+    const next = { orderId: normalizeOrderId(orderId), phone: phone.replace(/[\s-]/g, "") };
+    // Re-submitting the same details should refresh the status instead of doing nothing.
+    if (search && search.orderId === next.orderId && search.phone === next.phone) void tracking.refetch();
+    else setSearch(next);
   }
 
   const order = tracking.data;

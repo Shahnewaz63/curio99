@@ -119,7 +119,6 @@ export function createLocalOrderStore(filePath = getDefaultFilePath()) {
         sheetSyncState: state,
         sheetSyncError: error ?? null,
         sheetSyncedAt: state === "synced" ? new Date() : null,
-        updatedAt: new Date(),
       };
       orders[index] = updated;
       write(orders);

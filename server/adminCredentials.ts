@@ -55,8 +55,12 @@ function testEnvironmentFallback(id: string, password: string) {
   );
 }
 
+// Once a credential record is known to exist, this process never needs to check again.
+let credentialRecordConfirmed = false;
+
 /** Seeds a single secure record from protected bootstrap env values when Neon has no matching credential record yet. */
 export async function provisionCredentialAdminFromEnvironment() {
+  if (credentialRecordConfirmed) return true;
   const bootstrapId = process.env.ADMIN_LOGIN_ID;
   const bootstrapPassword = process.env.ADMIN_LOGIN_PASSWORD;
   if (!bootstrapId || !bootstrapPassword) return false;
@@ -71,18 +75,24 @@ export async function provisionCredentialAdminFromEnvironment() {
     .where(eq(credentialAdmins.loginIdHash, loginIdHash))
     .limit(1);
 
-  if (existing[0]) return true;
-
-  const passwordHash = await hashCredentialPassword(bootstrapPassword);
-  await database.insert(credentialAdmins).values({ loginIdHash, passwordHash }).onConflictDoNothing();
+  if (!existing[0]) {
+    const passwordHash = await hashCredentialPassword(bootstrapPassword);
+    await database.insert(credentialAdmins).values({ loginIdHash, passwordHash }).onConflictDoNothing();
+  }
+  credentialRecordConfirmed = true;
   return true;
 }
 
 export async function isCredentialAdminConfigured() {
   const database = await getDb();
   if (!database) return Boolean(process.env.ADMIN_LOGIN_ID && process.env.ADMIN_LOGIN_PASSWORD);
+  if (credentialRecordConfirmed) return true;
   const existing = await database.select({ id: credentialAdmins.id }).from(credentialAdmins).limit(1);
-  return Boolean(existing[0]) || provisionCredentialAdminFromEnvironment();
+  if (existing[0]) {
+    credentialRecordConfirmed = true;
+    return true;
+  }
+  return provisionCredentialAdminFromEnvironment();
 }
 
 /** Verifies the provided password against the one-way Neon record or environment fallback. */

@@ -21,6 +21,7 @@ const HEADERS = [
   "Book price", "Delivery charge", "Total", "Payment method", "Payment status", "bKash number", "Transaction ID",
   "Order status", "Status note", "Note", "Last updated",
 ];
+const GOOGLE_TIMEOUT_MS = 15_000;
 
 function base64Url(value: string) {
   return Buffer.from(value).toString("base64url");
@@ -48,10 +49,23 @@ function readServiceAccountCredential() {
   return { raw: rawJson!, source: "json" as const };
 }
 
+// The credential JSON is parsed once per distinct value instead of on every status check.
+let parsedCredentialCache: { raw: string; parsed: unknown; error: boolean } | null = null;
+function parseCredential(raw: string) {
+  if (parsedCredentialCache?.raw === raw) return parsedCredentialCache;
+  try {
+    parsedCredentialCache = { raw, parsed: JSON.parse(raw), error: false };
+  } catch {
+    parsedCredentialCache = { raw, parsed: null, error: true };
+  }
+  return parsedCredentialCache;
+}
+
 function readConfiguredServiceAccount() {
   const credential = readServiceAccountCredential();
   if (!credential.raw) throw new Error("Google Sheets service-account credentials are missing or invalid.");
-  const parsed = JSON.parse(credential.raw) as unknown;
+  const { parsed, error } = parseCredential(credential.raw);
+  if (error) throw new Error("Google Sheets service-account credentials are invalid JSON.");
   if (!isServiceAccount(parsed)) throw new Error("Google Sheets service-account credentials are incomplete.");
   return parsed;
 }
@@ -67,14 +81,14 @@ export function getGoogleSheetsSyncStatus(): GoogleSheetsSyncStatus {
     return { enabled: false, message: "Add GOOGLE_SHEETS_SPREADSHEET_ID and either GOOGLE_SERVICE_ACCOUNT_JSON or GOOGLE_SERVICE_ACCOUNT_JSON_BASE64 to .env.local, then restart pnpm dev.", credentialSource: credential.source };
   }
 
-  try {
-    if (!isServiceAccount(JSON.parse(credential.raw))) {
-      return { enabled: false, message: "Google Sheets service-account credentials are incomplete. Use complete JSON or its base64 form.", credentialSource: credential.source };
-    }
-    return { enabled: true, message: null, credentialSource: credential.source };
-  } catch {
+  const { parsed, error } = parseCredential(credential.raw);
+  if (error) {
     return { enabled: false, message: "Google Sheets service-account credentials are invalid. In .env.local, use one-line JSON or GOOGLE_SERVICE_ACCOUNT_JSON_BASE64.", credentialSource: credential.source };
   }
+  if (!isServiceAccount(parsed)) {
+    return { enabled: false, message: "Google Sheets service-account credentials are incomplete. Use complete JSON or its base64 form.", credentialSource: credential.source };
+  }
+  return { enabled: true, message: null, credentialSource: credential.source };
 }
 
 function getConfig() {
@@ -96,7 +110,11 @@ export function hasGoogleSheetsConfigurationAttempt() {
     && Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_JSON_BASE64 || process.env.GOOGLE_SHEETS_SPREADSHEET_ID);
 }
 
-async function getAccessToken(serviceAccount: ServiceAccount) {
+const tokenCache = new Map<string, { token: string; expiresAt: number }>();
+const sheetIdCache = new Map<string, number>();
+const headersWritten = new Set<string>();
+
+async function requestAccessToken(serviceAccount: ServiceAccount) {
   const now = Math.floor(Date.now() / 1000);
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = base64Url(JSON.stringify({
@@ -117,18 +135,45 @@ async function getAccessToken(serviceAccount: ServiceAccount) {
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion: `${header}.${claims}.${signature}`,
     }),
+    signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Google token request failed: ${await response.text()}`);
-  return (await response.json()) as { access_token: string };
+  return (await response.json()) as { access_token: string; expires_in?: number };
+}
+
+/** Google access tokens live for an hour; reuse them instead of signing a new JWT on every sync. */
+async function getAccessToken(serviceAccount: ServiceAccount) {
+  const cacheKey = serviceAccount.client_email;
+  const cached = tokenCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return { access_token: cached.token };
+  const fresh = await requestAccessToken(serviceAccount);
+  const lifetimeMs = (fresh.expires_in ?? 3600) * 1000;
+  tokenCache.set(cacheKey, { token: fresh.access_token, expiresAt: Date.now() + lifetimeMs - 5 * 60 * 1000 });
+  return fresh;
 }
 
 async function googleRequest(url: string, accessToken: string, options: RequestInit = {}) {
   const response = await fetch(url, {
     ...options,
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", ...options.headers },
+    signal: options.signal ?? AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`Google Sheets request failed: ${await response.text()}`);
+  if (!response.ok) {
+    const body = await response.text();
+    if (response.status === 401) tokenCache.clear();
+    if (response.status === 400 || response.status === 404) sheetIdCache.clear();
+    throw new Error(`Google Sheets request failed: ${body}`);
+  }
   return response;
+}
+
+// Sheet writes are serialized per process: row positions come from a read of column A,
+// so two overlapping writes could otherwise append duplicates or delete the wrong row.
+let sheetQueue: Promise<unknown> = Promise.resolve();
+function withSheetLock<T>(task: () => Promise<T>): Promise<T> {
+  const run = sheetQueue.then(task, task);
+  sheetQueue = run.catch(() => undefined);
+  return run;
 }
 
 /** Checks token exchange and spreadsheet read access without changing any Sheet data. */
@@ -140,22 +185,36 @@ export async function verifyGoogleSheetsConnection() {
 }
 
 async function ensureOrdersSheet(spreadsheetId: string, accessToken: string) {
+  const cached = sheetIdCache.get(spreadsheetId);
+  if (cached !== undefined) return cached;
+
   const baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
   const getMetadata = () => googleRequest(`${baseUrl}?fields=sheets.properties`, accessToken).then(response => response.json()) as Promise<{ sheets?: Array<{ properties: { sheetId: number; title: string } }> }>;
   const metadata = await getMetadata();
   const existingSheet = metadata.sheets?.find(sheet => sheet.properties.title === SHEET_TITLE);
-  if (existingSheet) return existingSheet.properties.sheetId;
+  if (existingSheet) {
+    sheetIdCache.set(spreadsheetId, existingSheet.properties.sheetId);
+    return existingSheet.properties.sheetId;
+  }
 
-  await googleRequest(`${baseUrl}:batchUpdate`, accessToken, {
+  const created = await googleRequest(`${baseUrl}:batchUpdate`, accessToken, {
     method: "POST",
     body: JSON.stringify({ requests: [{ addSheet: { properties: { title: SHEET_TITLE } } }] }),
-  });
+  }).then(response => response.json()) as { replies?: Array<{ addSheet?: { properties?: { sheetId?: number } } }> };
 
-  const createdSheet = (await getMetadata()).sheets?.find(sheet => sheet.properties.title === SHEET_TITLE);
-  if (!createdSheet) {
+  const sheetId = created.replies?.[0]?.addSheet?.properties?.sheetId
+    ?? (await getMetadata()).sheets?.find(sheet => sheet.properties.title === SHEET_TITLE)?.properties.sheetId;
+  if (sheetId === undefined) {
     throw new Error(`Could not locate the ${SHEET_TITLE} worksheet after creating it.`);
   }
-  return createdSheet.properties.sheetId;
+  sheetIdCache.set(spreadsheetId, sheetId);
+  return sheetId;
+}
+
+async function readOrderIdColumn(baseUrl: string, accessToken: string) {
+  const encodedRange = encodeURIComponent(`${SHEET_TITLE}!A:A`);
+  const existing = await googleRequest(`${baseUrl}/values/${encodedRange}`, accessToken).then(response => response.json()) as { values?: string[][] };
+  return existing.values ?? [];
 }
 
 export function buildDeleteSheetRowRequest(sheetId: number, rowIndex: number) {
@@ -168,69 +227,103 @@ export function buildDeleteSheetRowRequest(sheetId: number, rowIndex: number) {
   };
 }
 
+/** Removes the Sheet1 rows whose Order IDs match, in one batch request. Returns the IDs that had a row. */
+export async function deleteOrdersFromGoogleSheet(orderIds: string[]) {
+  if (orderIds.length === 0) return [] as string[];
+  const { serviceAccount, spreadsheetId } = getConfig();
+  return withSheetLock(async () => {
+    const { access_token } = await getAccessToken(serviceAccount);
+    const baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
+    const [sheetId, column] = await Promise.all([
+      ensureOrdersSheet(spreadsheetId, access_token),
+      readOrderIdColumn(baseUrl, access_token),
+    ]);
+    const wanted = new Set(orderIds);
+    const matches = column
+      .map((row, index) => ({ orderId: row[0], index }))
+      .filter(entry => entry.index >= 1 && wanted.has(entry.orderId));
+    if (matches.length === 0) return [] as string[];
+
+    // Delete bottom-up so earlier deletions do not shift the remaining row indexes.
+    const requests = matches
+      .sort((left, right) => right.index - left.index)
+      .flatMap(entry => buildDeleteSheetRowRequest(sheetId, entry.index).requests);
+    await googleRequest(`${baseUrl}:batchUpdate`, access_token, {
+      method: "POST",
+      body: JSON.stringify({ requests }),
+    });
+    return Array.from(new Set(matches.map(entry => entry.orderId)));
+  });
+}
+
 /** Removes only the Sheet1 row whose Order ID matches the supplied persistent order. */
 export async function deleteOrderFromGoogleSheet(orderId: string) {
-  const { serviceAccount, spreadsheetId } = getConfig();
-  const { access_token } = await getAccessToken(serviceAccount);
-  const baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
-  const sheetId = await ensureOrdersSheet(spreadsheetId, access_token);
-  const encodedRange = encodeURIComponent(`${SHEET_TITLE}!A:A`);
-  const existing = await googleRequest(`${baseUrl}/values/${encodedRange}`, access_token).then(response => response.json()) as { values?: string[][] };
-  const rowIndex = existing.values?.findIndex(row => row[0] === orderId) ?? -1;
-  if (rowIndex < 1) return false;
-
-  await googleRequest(`${baseUrl}:batchUpdate`, access_token, {
-    method: "POST",
-    body: JSON.stringify(buildDeleteSheetRowRequest(sheetId, rowIndex)),
-  });
-
-  const verified = await googleRequest(`${baseUrl}/values/${encodedRange}`, access_token).then(response => response.json()) as { values?: string[][] };
-  if (verified.values?.some(row => row[0] === orderId)) {
-    throw new Error(`Google Sheets deletion verification failed for ${orderId}.`);
-  }
-  return true;
+  return (await deleteOrdersFromGoogleSheet([orderId])).length > 0;
 }
 
-function valuesFor(order: Order) {
-  return [[
-    order.orderId, order.createdAt.toISOString(), order.fullName, order.phone, order.email, order.address,
+function toIsoString(value: Date | string) {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function rowFor(order: Order) {
+  return [
+    order.orderId, toIsoString(order.createdAt), order.fullName, order.phone, order.email, order.address,
     order.deliveryLocation === "dhaka" ? "Inside Dhaka" : "Outside Dhaka", order.quantity, order.bookPrice,
     order.deliveryCharge, order.total, order.paymentMethod.toUpperCase(), order.paymentStatus, order.bkashNumber ?? "",
-    order.transactionId ?? "", statusLabel(order.status), statusDescription(order.status), order.note ?? "", order.updatedAt.toISOString(),
-  ]];
+    order.transactionId ?? "", statusLabel(order.status), statusDescription(order.status), order.note ?? "", toIsoString(order.updatedAt),
+  ];
 }
 
-/** Mirrors an order to the visible Sheet1 tab, verifying the matching status cell after each write. */
-export async function syncOrderToGoogleSheet(order: Order) {
+/**
+ * Mirrors orders to the visible Sheet1 tab: one read of column A, then one batch
+ * update for rows that already exist and one append for new rows.
+ */
+export async function syncOrdersToGoogleSheet(orderList: Order[]) {
+  if (orderList.length === 0) return;
   const { serviceAccount, spreadsheetId } = getConfig();
-  const { access_token } = await getAccessToken(serviceAccount);
-  const baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
-  await ensureOrdersSheet(spreadsheetId, access_token);
-  await googleRequest(`${baseUrl}/values/${encodeURIComponent(`${SHEET_TITLE}!A1:S1`)}?valueInputOption=RAW`, access_token, {
-    method: "PUT",
-    body: JSON.stringify({ values: [HEADERS] }),
+  await withSheetLock(async () => {
+    const { access_token } = await getAccessToken(serviceAccount);
+    const baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}`;
+
+    const writeHeaders = headersWritten.has(spreadsheetId)
+      ? Promise.resolve()
+      : googleRequest(`${baseUrl}/values/${encodeURIComponent(`${SHEET_TITLE}!A1:S1`)}?valueInputOption=RAW`, access_token, {
+          method: "PUT",
+          body: JSON.stringify({ values: [HEADERS] }),
+        }).then(() => { headersWritten.add(spreadsheetId); });
+
+    const [column] = await Promise.all([readOrderIdColumn(baseUrl, access_token), writeHeaders]);
+    const rowByOrderId = new Map<string, number>();
+    column.forEach((row, index) => {
+      if (index >= 1 && row[0] && !rowByOrderId.has(row[0])) rowByOrderId.set(row[0], index + 1);
+    });
+
+    const updates: Array<{ range: string; values: unknown[][] }> = [];
+    const appends: unknown[][] = [];
+    for (const order of orderList) {
+      const rowNumber = rowByOrderId.get(order.orderId);
+      if (rowNumber) updates.push({ range: `${SHEET_TITLE}!A${rowNumber}:S${rowNumber}`, values: [rowFor(order)] });
+      else appends.push(rowFor(order));
+    }
+
+    await Promise.all([
+      updates.length
+        ? googleRequest(`${baseUrl}/values:batchUpdate`, access_token, {
+            method: "POST",
+            body: JSON.stringify({ valueInputOption: "USER_ENTERED", data: updates }),
+          })
+        : undefined,
+      appends.length
+        ? googleRequest(`${baseUrl}/values/${encodeURIComponent(`${SHEET_TITLE}!A:S`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, access_token, {
+            method: "POST",
+            body: JSON.stringify({ values: appends }),
+          })
+        : undefined,
+    ]);
   });
-  const encodedRange = encodeURIComponent(`${SHEET_TITLE}!A:A`);
-  const existing = await googleRequest(`${baseUrl}/values/${encodedRange}`, access_token).then(response => response.json()) as { values?: string[][] };
+}
 
-  const rowIndex = existing.values?.findIndex(row => row[0] === order.orderId) ?? -1;
-  if (rowIndex >= 1) {
-    const range = encodeURIComponent(`${SHEET_TITLE}!A${rowIndex + 1}:S${rowIndex + 1}`);
-    await googleRequest(`${baseUrl}/values/${range}?valueInputOption=USER_ENTERED`, access_token, {
-      method: "PUT",
-      body: JSON.stringify({ values: valuesFor(order) }),
-    });
-  } else {
-    await googleRequest(`${baseUrl}/values/${encodeURIComponent(`${SHEET_TITLE}!A:S`)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, access_token, {
-      method: "POST",
-      body: JSON.stringify({ values: valuesFor(order) }),
-    });
-  }
-
-  const verifyRow = rowIndex >= 1 ? rowIndex + 1 : (existing.values?.length ?? 0) + 1;
-  const verified = await googleRequest(`${baseUrl}/values/${encodeURIComponent(`${SHEET_TITLE}!A${verifyRow}:S${verifyRow}`)}`, access_token).then(response => response.json()) as { values?: string[][] };
-  const row = verified.values?.[0];
-  if (row?.[0] !== order.orderId || row?.[15] !== statusLabel(order.status)) {
-    throw new Error(`Google Sheets verification failed for ${order.orderId}.`);
-  }
+/** Mirrors a single order to the visible Sheet1 tab. */
+export async function syncOrderToGoogleSheet(order: Order) {
+  await syncOrdersToGoogleSheet([order]);
 }

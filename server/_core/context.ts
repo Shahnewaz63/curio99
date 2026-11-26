@@ -13,8 +13,10 @@ export async function createContext(
 ): Promise<TrpcContext> {
   let user: User | null = null;
 
+  // Skip JWT verification entirely for anonymous customers (no cookie, no bearer token).
+  const hasCredentials = Boolean(opts.req.headers.cookie || opts.req.headers.authorization);
   try {
-    user = await sdk.authenticateRequest(opts.req);
+    if (hasCredentials) user = await sdk.authenticateRequest(opts.req);
   } catch (error) {
     // Authentication is optional for public procedures.
     user = null;
