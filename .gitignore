@@ -115,3 +115,7 @@ client/public/__manus__/version.json
 .curio-local-data/
 .vercel
 .env*
+
+# Editor local-history backups (may contain secrets)
+.history/
+.manus-logs/
