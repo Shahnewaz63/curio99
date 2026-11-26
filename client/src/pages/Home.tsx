@@ -39,7 +39,7 @@ export const STORE_CONFIG = {
     facebook: "https://www.facebook.com/profile.php?id=61593414137387",
   },
   logoSrc: "/images/logo.png",
-  coverSrc: "/images/coverpage.jpg",
+  coverSrc: "/images/coverpage.png?v=2",
   ambientSrc: "/manus-storage/lumen-ambient-texture_0d58c35b.png",
   authors: [
     {
