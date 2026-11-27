@@ -75,7 +75,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
   throw new Error(`No available port found starting from ${startPort}`);
 }
 
-if (!process.env.VERCEL && process.env.NODE_ENV !== "production") {
+if (!process.env.VERCEL && !process.env.VITEST) {
   (async () => {
     const server = createServer(app);
     if (process.env.NODE_ENV === "development") {
