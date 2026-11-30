@@ -28,6 +28,7 @@ export const STORE_CONFIG = {
   bookDescription:
     "Practical skills for technology, study, fitness, finance, and the connections that make everyday life work better.",
   bookPrice: 299,
+  originalPrice: 399,
   insideDhakaCharge: 60,
   outsideDhakaCharge: 100,
   bkashNumber: "01908579453",
@@ -215,8 +216,10 @@ function Hero() {
             কৃত্রিম বুদ্ধিমত্তাকে সহজ বাংলায় বুঝুন, আর আপনার প্রতিদিনের জীবনকে সহজ করুন।
           </p>
 
-          <div className="mt-5 flex items-end justify-center gap-2.5 sm:mt-8 sm:gap-3 lg:justify-start">
+          <div className="mt-5 flex flex-wrap items-end justify-center gap-x-2.5 gap-y-2 sm:mt-8 sm:gap-x-3 lg:justify-start">
+            <del aria-label={`আগের দাম ${money(STORE_CONFIG.originalPrice)}`} className="pb-0.5 font-display text-[22px] font-bold leading-none text-[#8a9a93] decoration-[#d14343] decoration-2 sm:pb-1 sm:text-[28px]">{money(STORE_CONFIG.originalPrice)}</del>
             <span className="font-display text-[34px] font-extrabold leading-none text-[#10322a] sm:text-[44px]">{money(STORE_CONFIG.bookPrice)}</span>
+            <span className="mb-1 rounded-full bg-[#d14343] px-2.5 py-1 text-[12px] font-bold leading-none text-white sm:mb-1.5 sm:text-[13px]">{money(STORE_CONFIG.originalPrice - STORE_CONFIG.bookPrice)} ছাড়</span>
             <span className="pb-1 text-[13px] font-medium text-[#4f635b] sm:pb-1.5 sm:text-[15px]">প্রথম সংস্করণ</span>
           </div>
 
@@ -504,7 +507,10 @@ function OrderSummary({ order, draft }: { order: OrderRecord | null; draft: Form
           <div className="min-w-0">
             <p className="font-display text-[17px] font-extrabold text-[#10322a] sm:text-[19px]">{STORE_CONFIG.bookName}</p>
             <p className="mt-1 text-[14px] leading-6 text-[#4f635b] sm:text-[15px]">প্রথম সংস্করণ · হার্ডকভার<br />১৪৯ পৃষ্ঠা</p>
-            <p className="mt-2 font-display text-[18px] font-extrabold text-[#168568]">{money(STORE_CONFIG.bookPrice)}</p>
+            <p className="mt-2 flex items-baseline gap-2 font-display">
+              <del className="text-[15px] font-bold text-[#8a9a93] decoration-[#d14343] decoration-2">{money(STORE_CONFIG.originalPrice)}</del>
+              <span className="text-[18px] font-extrabold text-[#168568]">{money(STORE_CONFIG.bookPrice)}</span>
+            </p>
           </div>
         </div>
         <div className="space-y-3 border-t border-dashed border-[#d6e8df] pt-5">
@@ -664,7 +670,7 @@ export default function Home() {
         <TrustStrip />
         <section id="order" lang="bn" className="scroll-mt-20 py-12 sm:py-28">
           <div className="container">
-            <SectionIntro label="বইটি অর্ডার করুন" title="সারা বাংলাদেশে নিশ্চিত ডেলিভারি।" কপি={`প্রথম সংস্করণের দাম ${money(STORE_CONFIG.bookPrice)}। অর্ডারের পর আনুমানিক ৪–৭ দিনের মধ্যে বই পৌঁছে যাবে।`} />
+            <SectionIntro label="বইটি অর্ডার করুন" title="সারা বাংলাদেশে নিশ্চিত ডেলিভারি।" কপি={`প্রথম সংস্করণে বিশেষ ছাড়: ${money(STORE_CONFIG.originalPrice)} এর বদলে মাত্র ${money(STORE_CONFIG.bookPrice)}।অর্ডারের পর আনুমানিক ৪–৭ দিনের মধ্যে বই পৌঁছে যাবে।`} />
             <div className="mt-7 grid items-start gap-5 sm:mt-12 sm:gap-6 lg:grid-cols-[1.25fr_.75fr] lg:gap-8">
               {lastOrder ? <Confirmation order={lastOrder} /> : <OrderForm onOrder={setLastঅর্ডার} onDraftChange={setDraftForm} />}
               <OrderSummary order={lastOrder} draft={draftForm} />
