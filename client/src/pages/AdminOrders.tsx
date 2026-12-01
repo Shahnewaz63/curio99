@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, Database, RefreshCw, ShieldCheck, ShoppingBag, Trash2, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Package, Clock, Database, RefreshCw, ShieldCheck, ShoppingBag, Trash2, Truck, Wallet } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { formatBangladeshDateTime } from "@/lib/time";
 import { toast } from "sonner";
@@ -45,6 +45,10 @@ export default function AdminOrders() {
   const updateStatus = trpc.orders.adminUpdateStatus.useMutation({
     onSuccess: async () => { await refreshOrders(); toast.success("Order status updated and synchronized."); },
     onError: () => toast.error("The order status could not be updated."),
+  });
+  const bookParcel = trpc.orders.adminBookParcel.useMutation({
+    onSuccess: async ({ order, trackingCode }) => { await refreshOrders(); toast.success(`Parcel booked for ${order.orderId}. Tracking code: ${trackingCode}. Order moved to Processing.`); },
+    onError: error => toast.error(error.message || "The parcel could not be booked."),
   });
   const bulkUpdateStatus = trpc.orders.adminBulkUpdateStatus.useMutation({
     onSuccess: async (_orders, variables) => {
@@ -147,7 +151,7 @@ export default function AdminOrders() {
 
   const visibleOrders = orders.data ?? [];
   const allSelected = visibleOrders.length > 0 && selectedIds.length === visibleOrders.length;
-  const isWorking = updateStatus.isPending || bulkUpdateStatus.isPending || deleteOrder.isPending || bulkDelete.isPending;
+  const isWorking = updateStatus.isPending || bookParcel.isPending || bulkUpdateStatus.isPending || deleteOrder.isPending || bulkDelete.isPending;
   const activeOrders = visibleOrders.filter(order => order.status !== "cancelled");
   const stats = [
     { icon: ShoppingBag, label: "Total orders", value: visibleOrders.length.toLocaleString("en-BD") },
@@ -239,6 +243,9 @@ export default function AdminOrders() {
                           <td className="px-4 py-4">
                             <span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold ${statusClasses(order.status as StatusValue)}`}>{statusLabel(order.status)}</span>
                             <select aria-label={`Status for ${order.orderId}`} value={order.status} disabled={isWorking} onChange={event => updateStatus.mutate({ orderId: order.orderId, status: event.target.value as StatusValue })} className={`mt-2.5 block ${selectClass}`}>{statusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+                            {order.status === "confirmation_pending" && (
+                              <button type="button" disabled={isWorking} onClick={() => bookParcel.mutate({ orderId: order.orderId })} className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#168568] px-3 py-1.5 text-[13px] font-bold text-white transition hover:bg-[#0f6b53] disabled:cursor-wait disabled:opacity-60"><Package className="h-3.5 w-3.5" /> {bookParcel.isPending && bookParcel.variables?.orderId === order.orderId ? "Booking…" : "Book parcel"}</button>
+                            )}
                           </td>
                           <td className="px-4 py-4">
                             <div className="flex items-center gap-1.5 text-[13px]">

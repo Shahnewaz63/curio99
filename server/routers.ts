@@ -15,6 +15,7 @@ import { calculateOrderTotals, statusLabel } from "./orderConstants.js";
 import { systemRouter } from "./_core/systemRouter.js";
 import { PLACEHOLDER_CUSTOMER_EMAIL, sendOrderPlacedEmail, sendOrderDeliveredEmail } from "./mailer.js";
 import { runInBackground } from "./background.js";
+import { createSteadfastParcel } from "./steadfast.js";
 
 // Unambiguous characters only (no 0/O, 1/I/L), so customers can read the ID back over the phone.
 const newOrderCode = customAlphabet("23456789ABCDEFGHJKMNPQRSTUVWXYZ", 8);
@@ -338,6 +339,23 @@ export const appRouter = router({
       }
 
       return updated;
+    }),
+    adminBookParcel: adminProcedure.input(z.object({ orderId: z.string().trim().min(4).max(32) })).mutation(async ({ input }) => {
+      const orderId = input.orderId.toUpperCase();
+      const order = await getOrderById(orderId);
+      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Order not found." });
+      if (order.status !== "confirmation_pending") throw new TRPCError({ code: "BAD_REQUEST", message: "Only orders awaiting confirmation can be booked." });
+
+      let consignment;
+      try {
+        consignment = await createSteadfastParcel(order);
+      } catch (error) {
+        throw new TRPCError({ code: "BAD_GATEWAY", message: `Steadfast booking failed: ${error instanceof Error ? error.message : String(error)}` });
+      }
+
+      const updated = await updateOrderStatus(orderId, "processing");
+      runInBackground(`Sheets sync ${updated.orderId}`, () => mirrorOrder(updated));
+      return { order: updated, consignmentId: consignment.consignment_id, trackingCode: consignment.tracking_code };
     }),
     adminBulkUpdateStatus: adminProcedure.input(z.object({ orderIds: z.array(z.string().trim().min(4).max(32)).min(1).max(100), status: z.enum(orderStatuses) })).mutation(async ({ input }) => {
       const orderIds = Array.from(new Set(input.orderIds.map(orderId => orderId.toUpperCase())));
