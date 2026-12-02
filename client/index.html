@@ -33,8 +33,11 @@
       t.src=v;s=b.getElementsByTagName(e)[0];
       s.parentNode.insertBefore(t,s)}(window, document,'script',
       'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '1078672768100805');
-      fbq('track', 'PageView');
+      // Admin pages are not shopper traffic: keep them out of ad audiences and reporting.
+      if (!/^\/admin(\/|$)/.test(location.pathname)) {
+        fbq('init', '1078672768100805');
+        fbq('track', 'PageView');
+      }
     </script>
     <!-- End Meta Pixel Code -->
 

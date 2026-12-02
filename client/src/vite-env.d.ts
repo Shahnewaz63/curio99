@@ -1,7 +1,8 @@
 interface Window {
   fbq?: (
-    type: string,
+    command: string,
     eventName: string,
-    params?: Record<string, unknown>
+    params?: Record<string, unknown>,
+    options?: { eventID?: string }
   ) => void;
 }

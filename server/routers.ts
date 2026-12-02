@@ -20,57 +20,137 @@ import { createSteadfastParcel } from "./steadfast.js";
 // Unambiguous characters only (no 0/O, 1/I/L), so customers can read the ID back over the phone.
 const newOrderCode = customAlphabet("23456789ABCDEFGHJKMNPQRSTUVWXYZ", 8);
 
-// Helper function to SHA-256 hash sensitive user data for Meta CAPI
+// ---------------------------------------------------------------------------
+// Meta Conversions API (CAPI)
+// ---------------------------------------------------------------------------
+// Must match META_CONTENT_ID in client/src/lib/metaPixel.ts.
+const META_CONTENT_ID = "ai-sohojpath";
+const META_GRAPH_API_VERSION = process.env.META_GRAPH_API_VERSION || "v24.0";
+
+/** SHA-256 of a normalized (trimmed, lower-cased) value, as Meta requires for user_data. */
 function hashSHA256(value: string): string {
   return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex");
 }
 
-// Background non-blocking Meta Conversions API (CAPI) Purchase Event
+/** Meta wants phones as digits with country code and no leading zero: 01XXXXXXXXX -> 8801XXXXXXXXX. */
+function metaPhone(phone: string) {
+  const digits = phone.replace(/[^\d]/g, "");
+  if (digits.startsWith("880")) return digits;
+  if (digits.startsWith("0")) return `88${digits}`;
+  if (digits.startsWith("1")) return `880${digits}`;
+  return digits;
+}
+
+function headerValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function readCookie(cookieHeader: string | undefined, name: string) {
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(";")) {
+    const index = part.indexOf("=");
+    if (index > -1 && part.slice(0, index).trim() === name) {
+      try { return decodeURIComponent(part.slice(index + 1).trim()) || undefined; } catch { return undefined; }
+    }
+  }
+  return undefined;
+}
+
+export type MetaRequestContext = {
+  clientIp?: string;
+  userAgent?: string;
+  fbp?: string;
+  fbc?: string;
+  eventSourceUrl?: string;
+};
+
+/** Browser signals Meta uses to match a server event to a person and to the pixel's browser event. */
+export function metaRequestContext(request: { ip?: string; headers: Record<string, string | string[] | undefined> }): MetaRequestContext {
+  const cookieHeader = headerValue(request.headers.cookie);
+  const forwardedFor = headerValue(request.headers["x-forwarded-for"])?.split(",")[0]?.trim();
+  const realIp = headerValue(request.headers["x-real-ip"])?.trim();
+  const referer = headerValue(request.headers.referer) || headerValue(request.headers.referrer);
+  let fbc = readCookie(cookieHeader, "_fbc");
+  // If the pixel cookie is missing (blocked script, first hit), rebuild fbc from the ad click ID.
+  if (!fbc && referer) {
+    try {
+      const fbclid = new URL(referer).searchParams.get("fbclid");
+      if (fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`;
+    } catch { /* ignore malformed referer */ }
+  }
+  return {
+    clientIp: forwardedFor || realIp || request.ip || undefined,
+    userAgent: headerValue(request.headers["user-agent"]),
+    fbp: readCookie(cookieHeader, "_fbp"),
+    fbc,
+    eventSourceUrl: referer || (headerValue(request.headers.origin) ? `${headerValue(request.headers.origin)}/` : undefined),
+  };
+}
+
+/** Sends the Purchase event server-side; event_id equals the browser pixel's eventID so Meta deduplicates. */
 async function sendMetaCapiPurchaseEvent(order: {
   orderId: string;
   phone: string;
   email: string;
   fullName: string;
   quantity: number;
+  bookPrice: number;
   total: number;
-}) {
-  const pixelId = process.env.META_PIXEL_ID;
-  const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
+}, request: MetaRequestContext) {
+  const pixelId = process.env.META_PIXEL_ID?.trim();
+  const accessToken = process.env.META_CAPI_ACCESS_TOKEN?.trim();
 
   if (!pixelId || !accessToken) {
+    console.warn(`[Meta CAPI] Skipped Purchase for ${order.orderId}: META_PIXEL_ID or META_CAPI_ACCESS_TOKEN is not set.`);
     return;
   }
 
-  const payload: Record<string, any> = {
+  const nameParts = order.fullName.trim().split(/\s+/).filter(Boolean);
+  const hasRealEmail = Boolean(order.email) && order.email !== PLACEHOLDER_CUSTOMER_EMAIL;
+  const user_data: Record<string, unknown> = {
+    ph: [hashSHA256(metaPhone(order.phone))],
+    external_id: [hashSHA256(metaPhone(order.phone))],
+    country: [hashSHA256("bd")],
+  };
+  if (hasRealEmail) user_data.em = [hashSHA256(order.email)];
+  if (nameParts.length > 0) user_data.fn = [hashSHA256(nameParts[0])];
+  if (nameParts.length > 1) user_data.ln = [hashSHA256(nameParts[nameParts.length - 1])];
+  if (request.clientIp) user_data.client_ip_address = request.clientIp;
+  if (request.userAgent) user_data.client_user_agent = request.userAgent;
+  if (request.fbp) user_data.fbp = request.fbp;
+  if (request.fbc) user_data.fbc = request.fbc;
+
+  const payload: Record<string, unknown> = {
     data: [
       {
         event_name: "Purchase",
         event_time: Math.floor(Date.now() / 1000),
-        event_id: String(order.orderId), // EXACT MATCH to client-side eventID in Home.tsx
+        event_id: String(order.orderId), // must equal the browser pixel eventID in Home.tsx
         action_source: "website",
-        user_data: {
-          ph: [hashSHA256(order.phone)],
-          em: order.email && order.email !== PLACEHOLDER_CUSTOMER_EMAIL ? [hashSHA256(order.email)] : undefined,
-          fn: order.fullName ? [hashSHA256(order.fullName.split(" ")[0])] : undefined,
-        },
+        ...(request.eventSourceUrl ? { event_source_url: request.eventSourceUrl } : {}),
+        user_data,
         custom_data: {
           value: order.total,
           currency: "BDT",
           content_name: "AI সহজপাঠ",
           content_type: "product",
+          content_ids: [META_CONTENT_ID],
+          contents: [{ id: META_CONTENT_ID, quantity: order.quantity, item_price: order.bookPrice }],
           num_items: order.quantity,
+          order_id: order.orderId,
         },
       },
     ],
+    access_token: accessToken,
   };
 
-  // Attach test code if configured in environment variables
-  if (process.env.META_TEST_EVENT_CODE) {
-    payload.test_event_code = process.env.META_TEST_EVENT_CODE;
+  // Attach test code if configured, so events show in Events Manager > Test events.
+  if (process.env.META_TEST_EVENT_CODE?.trim()) {
+    payload.test_event_code = process.env.META_TEST_EVENT_CODE.trim();
   }
 
   try {
-    const res = await fetch(`https://graph.facebook.com/v19.0/${pixelId}/events?access_token=${encodeURIComponent(accessToken)}`, {
+    const res = await fetch(`https://graph.facebook.com/${META_GRAPH_API_VERSION}/${encodeURIComponent(pixelId)}/events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -79,7 +159,7 @@ async function sendMetaCapiPurchaseEvent(order: {
 
     if (!res.ok) {
       const errorText = await res.text();
-      console.error(`[Meta CAPI Error] Failed to send Purchase event for ${order.orderId}:`, errorText);
+      console.error(`[Meta CAPI Error] Failed to send Purchase event for ${order.orderId} (HTTP ${res.status}):`, errorText);
     }
   } catch (err) {
     console.error(`[Meta CAPI Error] Exception sending Purchase event for ${order.orderId}:`, err);
@@ -256,7 +336,7 @@ export const appRouter = router({
     }),
   }),
   orders: router({
-    create: publicProcedure.input(orderInput).mutation(async ({ input }) => {
+    create: publicProcedure.input(orderInput).mutation(async ({ ctx, input }) => {
       const { bookPrice, deliveryCharge, total } = calculateOrderTotals(input.location, input.quantity);
       // A broken Sheets setup is known without any network call: record it in the same insert.
       const sheetsStatus = getGoogleSheetsSyncStatus();
@@ -293,14 +373,17 @@ export const appRouter = router({
         shippingAddress: order.address,
         totalAmount: order.total,
       }));
+      // Read request headers now: they are not safe to touch after the response is sent.
+      const metaRequest = metaRequestContext(ctx.req);
       runInBackground(`Meta CAPI ${order.orderId}`, () => sendMetaCapiPurchaseEvent({
         orderId: order.orderId,
         phone: order.phone,
         email: order.email,
         fullName: order.fullName,
         quantity: order.quantity,
+        bookPrice: order.bookPrice,
         total: order.total,
-      }));
+      }, metaRequest));
 
       return order;
     }),

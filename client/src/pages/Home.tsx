@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { formatBangladeshDate } from "@/lib/time";
+import { META_CONTENT_ID, trackInitiateCheckoutOnce, trackMetaEvent } from "@/lib/metaPixel";
 
 export const STORE_CONFIG = {
   bookName: "AI সহজপাঠ",
@@ -106,6 +107,24 @@ function scrollToSection(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+const metaProductParams = () => ({
+  content_name: STORE_CONFIG.bookName,
+  content_ids: [META_CONTENT_ID],
+  content_type: "product",
+  value: STORE_CONFIG.bookPrice,
+  currency: "BDT",
+});
+
+function trackInitiateCheckout() {
+  trackInitiateCheckoutOnce({ ...metaProductParams(), num_items: 1 });
+}
+
+/** Every "order now" entry point: tracks InitiateCheckout (once) and scrolls to the form. */
+function goToOrder() {
+  trackInitiateCheckout();
+  scrollToSection("order");
+}
+
 function Logo() {
   return (
     <span className="flex items-center gap-2" aria-label="Curio">
@@ -154,6 +173,7 @@ function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (op
   ];
   const go = (link: (typeof links)[number]) => {
     if (link.href) window.location.assign(link.href);
+    else if (link.id === "order") goToOrder();
     else scrollToSection(link.id);
     setMenuOpen(false);
   };
@@ -171,7 +191,7 @@ function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (op
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <button onClick={() => scrollToSection("order")} className="btn-primary hidden !px-5 !py-2.5 !text-[15px] sm:inline-flex">
+          <button onClick={goToOrder} className="btn-primary hidden !px-5 !py-2.5 !text-[15px] sm:inline-flex">
             অর্ডার · {money(STORE_CONFIG.bookPrice)}
           </button>
           <button className="rounded-full border border-[#d6e8df] p-2 text-[#10322a] transition hover:border-[#168568]/60 hover:text-[#168568] md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"} aria-expanded={menuOpen}>
@@ -193,17 +213,7 @@ function Header({ menuOpen, setMenuOpen }: { menuOpen: boolean; setMenuOpen: (op
 }
 
 function Hero() {
-  const handleFillUpFormClick = () => {
-    if (typeof window !== "undefined" && (window as any).fbq) {
-      (window as any).fbq("track", "InitiateCheckout", {
-        content_name: STORE_CONFIG.bookName,
-        value: STORE_CONFIG.bookPrice,
-        currency: "BDT",
-        content_type: "product",
-      });
-    }
-    scrollToSection("order");
-  };
+  const handleFillUpFormClick = goToOrder;
 
   return (
     <section id="top" className="hero-bg relative isolate overflow-hidden">
@@ -341,23 +351,18 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
         transactionId: form.payment === "bkash" ? (form.transactionId.trim() || undefined) : undefined,
       });
 
-      // Pass exact order ID string for deduplication
-      if (typeof window !== "undefined" && (window as any).fbq) {
-        (window as any).fbq(
-          "track",
-          "Purchase",
-          {
-            content_name: STORE_CONFIG.bookName,
-            value: created.total,
-            currency: "BDT",
-            num_items: created.quantity,
-            content_type: "product",
-          },
-          {
-            eventID: String(created.orderId),
-          }
-        );
-      }
+      // eventID = order ID, the same event_id the server sends to the Conversions API,
+      // so Meta deduplicates the browser and server copies of this Purchase.
+      trackMetaEvent(
+        "Purchase",
+        {
+          ...metaProductParams(),
+          value: created.total,
+          num_items: created.quantity,
+          contents: [{ id: META_CONTENT_ID, quantity: created.quantity, item_price: created.bookPrice }],
+        },
+        String(created.orderId)
+      );
 
       const order: OrderRecord = {
         ...form,
@@ -385,7 +390,7 @@ function OrderForm({ onOrder, onDraftChange }: { onOrder: (order: OrderRecord) =
   const optionClass = (active: boolean) => `flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition sm:p-4 ${active ? "border-[#168568] bg-[#ecf8f2]" : "border-[#e0eee7] bg-white hover:border-[#b9dccb]"}`;
 
   return (
-    <form lang="bn" onSubmit={submit} className="order-bangla card p-4 sm:p-8">
+    <form lang="bn" onSubmit={submit} onFocusCapture={trackInitiateCheckout} className="order-bangla card p-4 sm:p-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:mb-7 sm:items-start sm:gap-3">
         <div>
           <p className="text-[13px] font-semibold text-[#168568] sm:text-[15px]">আপনার তথ্য</p>
@@ -601,7 +606,7 @@ function Footer() {
           <div>
             <p className="mb-4 font-display text-[17px] font-bold text-white">ঘুরে দেখুন</p>
             <div className="grid gap-3">
-              <button className={link} onClick={() => scrollToSection("order")}>অর্ডার করুন</button>
+              <button className={link} onClick={goToOrder}>অর্ডার করুন</button>
               <a className={link} href="/track-order">অর্ডার ট্র্যাক করুন</a>
               <button className={link} onClick={() => scrollToSection("about")}>আমাদের সম্পর্কে</button>
             </div>
@@ -652,14 +657,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && (window as any).fbq) {
-      (window as any).fbq("track", "ViewContent", {
-        content_name: STORE_CONFIG.bookName,
-        value: STORE_CONFIG.bookPrice,
-        currency: "BDT",
-        content_type: "product",
-      });
-    }
+    trackMetaEvent("ViewContent", metaProductParams());
   }, []);
 
   return (
@@ -682,7 +680,7 @@ export default function Home() {
       <Footer />
       {!lastOrder && (
         <div aria-hidden={!showStickyOrder} className={`fixed inset-x-0 bottom-0 z-40 border-t border-[#d6e8df] bg-white/95 px-4 pt-2.5 pb-[max(.625rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(16,50,42,.08)] backdrop-blur transition-transform duration-300 sm:hidden ${showStickyOrder ? "translate-y-0" : "pointer-events-none translate-y-full"}`}>
-          <button tabIndex={showStickyOrder ? 0 : -1} onClick={() => scrollToSection("order")} className="btn-primary w-full">
+          <button tabIndex={showStickyOrder ? 0 : -1} onClick={goToOrder} className="btn-primary w-full">
             অর্ডার করুন · {money(STORE_CONFIG.bookPrice)} <ArrowRight className="h-5 w-5" />
           </button>
         </div>
